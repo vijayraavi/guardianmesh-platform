@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GuardianMesh Architecture</title>
+<style>
+  html,body{margin:0;padding:0;background:#eef2f8;}
+  svg{display:block;font-family:"Noto Sans","DejaVu Sans",sans-serif;}
+  .flow{fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .dashed{stroke-dasharray:10 9;}
+</style>
+</head>
+<body>
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" width="2880" height="1960" viewBox="0 0 2880 1960">
+  <defs>
+    <!-- zone gradients -->
+    <linearGradient id="gHeader" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#312e81"></stop><stop offset="0.55" stop-color="#4f46e5"></stop><stop offset="1" stop-color="#0e7490"></stop></linearGradient>
+    <linearGradient id="gPlan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4ed8"></stop><stop offset="1" stop-color="#3b82f6"></stop></linearGradient>
+    <linearGradient id="gBuild" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d28d9"></stop><stop offset="1" stop-color="#8b5cf6"></stop></linearGradient>
+    <linearGradient id="gHuman" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f172a"></stop><stop offset="1" stop-color="#334155"></stop></linearGradient>
+    <linearGradient id="gCicd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45309"></stop><stop offset="1" stop-color="#f59e0b"></stop></linearGradient>
+    <linearGradient id="gCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#047857"></stop><stop offset="1" stop-color="#10b981"></stop></linearGradient>
+    <linearGradient id="gEph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0369a1"></stop><stop offset="1" stop-color="#0ea5e9"></stop></linearGradient>
+    <linearGradient id="gApp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#be185d"></stop><stop offset="1" stop-color="#ec4899"></stop></linearGradient>
+    <linearGradient id="gObs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f766e"></stop><stop offset="1" stop-color="#14b8a6"></stop></linearGradient>
+    <linearGradient id="gAdo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0284c7"></stop><stop offset="1" stop-color="#0369a1"></stop></linearGradient>
+    <linearGradient id="gTeardown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#be123c"></stop><stop offset="1" stop-color="#e11d48"></stop></linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.13"></feDropShadow></filter>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#cbd5e1" opacity="0.55"></circle></pattern>
+  <marker id="arr-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#4f46e5"></path></marker><marker id="arr-core" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#059669"></path></marker><marker id="arr-obs" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0f766e"></path></marker><marker id="arr-ctrl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#e11d48"></path></marker><marker id="arr-app" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#db2777"></path></marker></defs>
+
+  <rect width="2880" height="1960" fill="#eef2f8"></rect>
+  <rect width="2880" height="1960" fill="url(#dots)"></rect>
+
+  <!-- ================= HEADER ================= -->
+  <rect x="30" y="26" width="2820" height="124" rx="22" fill="url(#gHeader)" filter="url(#shadow)"></rect>
+  <g transform="translate(62,52)">
+    <!-- mesh shield logo -->
+    <path d="M34 4 L64 16 V40 C64 58 51 70 34 76 C17 70 4 58 4 40 V16 Z" fill="#ffffff" opacity="0.95"></path>
+    <g stroke="#4f46e5" stroke-width="2.2" opacity="0.9">
+      <line x1="20" y1="28" x2="34" y2="20"></line><line x1="34" y1="20" x2="48" y2="28"></line><line x1="20" y1="28" x2="26" y2="46"></line>
+      <line x1="48" y1="28" x2="42" y2="46"></line><line x1="26" y1="46" x2="42" y2="46"></line><line x1="34" y1="20" x2="34" y2="58"></line>
+      <line x1="26" y1="46" x2="34" y2="58"></line><line x1="42" y1="46" x2="34" y2="58"></line>
+    </g>
+    <g fill="#0ea5e9"><circle cx="20" cy="28" r="3.6"></circle><circle cx="48" cy="28" r="3.6"></circle><circle cx="26" cy="46" r="3.6"></circle><circle cx="42" cy="46" r="3.6"></circle></g>
+    <g fill="#4f46e5"><circle cx="34" cy="20" r="3.8"></circle><circle cx="34" cy="58" r="3.8"></circle></g>
+  </g>
+  <text x="152" y="84" font-size="46" font-weight="800" fill="#ffffff" letter-spacing="1">GuardianMesh Architecture</text>
+  <text x="152" y="122" font-size="22" fill="#dbe4ff">Agentic DevOps platform · companion to the book <tspan font-style="italic">Agentic DevOps in Practice: Building, Shipping and Operating AI Agents on Azure and GitHub</tspan></text>
+  <g font-size="18" font-weight="600">
+    <rect x="2240" y="50" width="280" height="36" rx="18" fill="#ffffff" opacity="0.16"></rect><text x="2380" y="74" fill="#fff" text-anchor="middle">Azure · Central India</text>
+    <rect x="2532" y="50" width="286" height="36" rx="18" fill="#ffffff" opacity="0.16"></rect><text x="2675" y="74" fill="#fff" text-anchor="middle">GitHub + Azure DevOps</text>
+    <rect x="2240" y="94" width="578" height="36" rx="18" fill="#ffffff" opacity="0.16"></rect><text x="2529" y="118" fill="#fff" text-anchor="middle">Lean v1 · 6 agents · daily ephemeral infrastructure</text>
+  </g>
+
+  <!-- ================= ZONES ================= -->
+  <!-- PLAN -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="180" width="640" height="500" rx="20" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.5"></rect>
+    <path d="M 30 200 a 20 20 0 0 1 20 -20 h 600 a 20 20 0 0 1 20 20 v 44 h -640 z" fill="url(#gPlan)"></path>
+  </g>
+  <text x="54" y="222" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">① PLAN</text>
+  <text x="646" y="222" font-size="18" fill="#dbeafe" text-anchor="end">Azure DevOps · org DevOps-400</text>
+
+  <!-- BUILD -->
+  <g filter="url(#shadow)">
+    <rect x="740" y="180" width="1080" height="500" rx="20" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2.5"></rect>
+    <path d="M 740 200 a 20 20 0 0 1 20 -20 h 1040 a 20 20 0 0 1 20 20 v 44 h -1080 z" fill="url(#gBuild)"></path>
+  </g>
+  <text x="764" y="222" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">② BUILD</text>
+  <text x="1796" y="222" font-size="18" fill="#ede9fe" text-anchor="end">Cursor cloud agents · editor agent mode · GitHub repos</text>
+
+  <!-- HUMAN -->
+  <g filter="url(#shadow)">
+    <rect x="1890" y="180" width="960" height="500" rx="20" fill="#f8fafc" stroke="#334155" stroke-width="2.5"></rect>
+    <path d="M 1890 200 a 20 20 0 0 1 20 -20 h 920 a 20 20 0 0 1 20 20 v 44 h -960 z" fill="url(#gHuman)"></path>
+  </g>
+  <text x="1914" y="222" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">③ HUMAN APPROVAL</text>
+  <text x="2826" y="222" font-size="18" fill="#e2e8f0" text-anchor="end">Vijay is the only human approver</text>
+
+  <!-- CI/CD -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="742" width="1750" height="400" rx="20" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5"></rect>
+    <path d="M 30 762 a 20 20 0 0 1 20 -20 h 1710 a 20 20 0 0 1 20 20 v 44 h -1750 z" fill="url(#gCicd)"></path>
+  </g>
+  <text x="54" y="784" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">④ CI/CD</text>
+  <text x="1796" y="784" font-size="18" fill="#fef3c7" text-anchor="end">GitHub Actions (main CI/CD) + Azure Pipelines (promotion)</text>
+
+  <!-- OBS -->
+  <g filter="url(#shadow)">
+    <rect x="1890" y="742" width="960" height="400" rx="20" fill="#f0fdfa" stroke="#14b8a6" stroke-width="2.5"></rect>
+    <path d="M 1890 762 a 20 20 0 0 1 20 -20 h 920 a 20 20 0 0 1 20 20 v 44 h -960 z" fill="url(#gObs)"></path>
+  </g>
+  <text x="1914" y="784" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">⑦ OBSERVABILITY &amp; QUALITY</text>
+  <text x="2826" y="784" font-size="18" fill="#ccfbf1" text-anchor="end">Persistent logs · daily evidence</text>
+
+  <!-- CORE -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="1204" width="700" height="576" rx="20" fill="#ecfdf5" stroke="#10b981" stroke-width="2.5"></rect>
+    <path d="M 30 1224 a 20 20 0 0 1 20 -20 h 660 a 20 20 0 0 1 20 20 v 44 h -700 z" fill="url(#gCore)"></path>
+  </g>
+  <text x="54" y="1246" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">⑤ AZURE · PERSISTENT CORE</text>
+  <text x="706" y="1246" font-size="18" fill="#d1fae5" text-anchor="end">never deleted daily</text>
+
+  <!-- EPH -->
+  <g filter="url(#shadow)">
+    <rect x="800" y="1204" width="2010" height="576" rx="20" fill="#f0f9ff" stroke="#0ea5e9" stroke-width="2.5"></rect>
+    <path d="M 800 1224 a 20 20 0 0 1 20 -20 h 1970 a 20 20 0 0 1 20 20 v 44 h -2010 z" fill="url(#gEph)"></path>
+  </g>
+  <text x="824" y="1246" font-size="26" font-weight="800" fill="#fff" letter-spacing="1">⑥ EPHEMERAL ENVIRONMENTS</text>
+  <text x="2826" y="1246" font-size="18" fill="#e0f2fe" text-anchor="end">Bicep deployment stack · dev/stg daily · uat/prod weekend validation</text>
+
+  <!-- ============ connectors (under cards, over zones) ============ -->
+  
+
+  <!-- ================= PLAN CARDS ================= -->
+  <g font-size="17">
+    <!-- boards -->
+    <rect x="54" y="264" width="592" height="196" rx="14" fill="#fff" stroke="#93c5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="54" y="264" width="8" height="196" rx="4" fill="#2563eb"></rect>
+    <rect x="78" y="280" width="40" height="40" rx="9" fill="#2563eb"></rect>
+    <g fill="#fff"><rect x="86" y="289" width="7" height="22" rx="2"></rect><rect x="95" y="289" width="7" height="15" rx="2"></rect><rect x="104" y="289" width="7" height="19" rx="2"></rect></g>
+    <text x="130" y="300" font-size="22" font-weight="700" fill="#1e3a8a">Azure Boards · project GuardianMesh</text>
+    <text x="130" y="324" font-size="16" fill="#475569">Planning hub: epics → features → stories</text>
+    <!-- columns -->
+    <g font-size="14" font-weight="600">
+      <rect x="78" y="342" width="120" height="46" rx="8" fill="#e2e8f0"></rect><text x="138" y="370" text-anchor="middle" fill="#334155">New</text>
+      <rect x="206" y="342" width="120" height="46" rx="8" fill="#dbeafe"></rect><text x="266" y="370" text-anchor="middle" fill="#1e40af">Active</text>
+      <rect x="334" y="342" width="170" height="46" rx="8" fill="#7c3aed"></rect><text x="419" y="370" text-anchor="middle" fill="#fff">Ready for agent</text>
+      <rect x="512" y="342" width="116" height="46" rx="8" fill="#e2e8f0"></rect><text x="570" y="370" text-anchor="middle" fill="#334155">Done</text>
+    </g>
+    <text x="78" y="416" font-size="16" fill="#334155">Each story = one reviewable PR (15–20 min review)</text>
+    <text x="78" y="442" font-size="16" fill="#334155">Agents pick up only tickets in <tspan font-weight="700" fill="#6d28d9">Ready for agent</tspan></text>
+
+    <!-- wiki -->
+    <rect x="54" y="480" width="286" height="176" rx="14" fill="#fff" stroke="#93c5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="54" y="480" width="8" height="176" rx="4" fill="#0ea5e9"></rect>
+    <rect x="76" y="496" width="36" height="36" rx="8" fill="#0ea5e9"></rect>
+    <path d="M 84 505 h 9 v 20 h -9 z M 95 505 h 9 v 20 h -9 z" fill="#fff"></path>
+    <text x="122" y="520" font-size="20" font-weight="700" fill="#0c4a6e">Azure Repo wiki</text>
+    <text x="76" y="560" font-size="16" fill="#334155">Build log: steps done,</text>
+    <text x="76" y="584" font-size="16" fill="#334155">issues faced, fixes</text>
+    <text x="76" y="608" font-size="16" fill="#334155">PM docs, decisions</text>
+    <text x="76" y="638" font-size="15" fill="#64748b">Synced with private book repo</text>
+
+    <!-- AB# -->
+    <rect x="360" y="480" width="286" height="176" rx="14" fill="#fff" stroke="#93c5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="360" y="480" width="8" height="176" rx="4" fill="#1d4ed8"></rect>
+    <rect x="382" y="496" width="52" height="36" rx="8" fill="#1d4ed8"></rect><text x="408" y="521" font-size="18" font-weight="800" fill="#fff" text-anchor="middle">AB#</text>
+    <text x="444" y="520" font-size="20" font-weight="700" fill="#1e3a8a">AB# traceability</text>
+    <text x="382" y="560" font-size="16" fill="#334155">Every PR links its story</text>
+    <text x="382" y="584" font-size="16" fill="#334155">with AB#id</text>
+    <text x="382" y="612" font-size="16" fill="#334155">PR template: what, why, how,</text>
+    <text x="382" y="636" font-size="16" fill="#334155">validation, evidence, rollback</text>
+  </g>
+
+  <!-- ================= BUILD CARDS ================= -->
+  <g>
+    <!-- Planner -->
+    <rect x="764" y="262" width="330" height="150" rx="14" fill="#fff" stroke="#c4b5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="764" y="262" width="8" height="150" rx="4" fill="#7c3aed"></rect>
+    <circle cx="792" cy="294" r="13" fill="#10b981"></circle>
+    <text x="814" y="301" font-size="21" font-weight="700" fill="#4c1d95">Planner Agent</text>
+    <text x="786" y="338" font-size="16" fill="#334155">Splits epics into review-sized</text>
+    <text x="786" y="362" font-size="16" fill="#334155">stories + acceptance criteria</text>
+    <text x="786" y="392" font-size="15" fill="#6d28d9" font-weight="600">Cursor + ADO MCP in Cursor</text>
+
+    <!-- Builder -->
+    <rect x="1114" y="262" width="340" height="150" rx="14" fill="#fff" stroke="#c4b5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="1114" y="262" width="8" height="150" rx="4" fill="#7c3aed"></rect>
+    <circle cx="1142" cy="294" r="13" fill="#10b981"></circle>
+    <text x="1164" y="301" font-size="21" font-weight="700" fill="#4c1d95">Builder Agent</text>
+    <text x="1136" y="338" font-size="16" fill="#334155">Implements one story on a branch</text>
+    <text x="1136" y="362" font-size="16" fill="#334155">and opens a PR linked with AB#</text>
+    <text x="1136" y="392" font-size="15" fill="#6d28d9" font-weight="600">Cursor cloud agents + editor mode</text>
+
+    <!-- Reviewer -->
+    <rect x="1474" y="262" width="322" height="150" rx="14" fill="#fff" stroke="#c4b5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="1474" y="262" width="8" height="150" rx="4" fill="#7c3aed"></rect>
+    <circle cx="1502" cy="294" r="13" fill="#10b981"></circle>
+    <text x="1524" y="301" font-size="21" font-weight="700" fill="#4c1d95">Reviewer Agent</text>
+    <text x="1496" y="338" font-size="16" fill="#334155">First-pass review of each PR</text>
+    <text x="1496" y="362" font-size="16" fill="#334155">+ security findings summary</text>
+    <text x="1496" y="392" font-size="15" fill="#6d28d9" font-weight="600">Triggered when a PR opens</text>
+
+    <!-- standards -->
+    <rect x="764" y="434" width="500" height="104" rx="14" fill="#fff" stroke="#c4b5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="764" y="434" width="8" height="104" rx="4" fill="#a78bfa"></rect>
+    <text x="788" y="466" font-size="20" font-weight="700" fill="#4c1d95">Agent standards &amp; tools</text>
+    <text x="788" y="494" font-size="16" fill="#334155"><tspan font-family="monospace">.cursor/rules/*.mdc</tspan> · <tspan font-family="monospace">AGENTS.md</tspan> · <tspan font-family="monospace">.cursor/mcp.json</tspan></text>
+    <text x="788" y="520" font-size="16" fill="#334155">ADO MCP server: ticket pickup and updates</text>
+
+    <!-- repos -->
+    <rect x="1284" y="434" width="512" height="104" rx="14" fill="#fff" stroke="#c4b5fd" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="1284" y="434" width="8" height="104" rx="4" fill="#24292f"></rect>
+    <text x="1308" y="466" font-size="20" font-weight="700" fill="#111827">GitHub repositories</text>
+    <text x="1308" y="494" font-size="16" fill="#334155"><tspan font-family="monospace">guardianmesh-platform</tspan> · public monorepo (code, IaC, agents)</text>
+    <text x="1308" y="520" font-size="16" fill="#334155"><tspan font-family="monospace">guardianmesh-book</tspan> · private (manuscript, figures)</text>
+
+    <!-- PR row -->
+    <rect x="764" y="560" width="1032" height="96" rx="14" fill="#ede9fe" stroke="#8b5cf6" stroke-width="2"></rect>
+    <rect x="784" y="578" width="260" height="60" rx="10" fill="#6d28d9"></rect>
+    <text x="914" y="604" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">Pull request</text>
+    <text x="914" y="626" font-size="15" fill="#ede9fe" text-anchor="middle">branch → PR with AB# link</text>
+    <text x="1064" y="600" font-size="16" fill="#4c1d95">Trunk-based: <tspan font-family="monospace">main</tspan> is always deployable · rulesets require a PR + green checks</text>
+    <text x="1064" y="626" font-size="16" fill="#4c1d95">Target 3–4 small PRs a week · review windows Wed evening + Saturday</text>
+  </g>
+
+  <!-- ================= HUMAN CARDS ================= -->
+  <g>
+    <rect x="1914" y="262" width="912" height="120" rx="14" fill="#0f172a" filter="url(#shadow)"></rect>
+    <circle cx="1974" cy="322" r="36" fill="#f59e0b"></circle>
+    <circle cx="1974" cy="310" r="13" fill="#fff"></circle>
+    <path d="M 1950 346 a 24 18 0 0 1 48 0 z" fill="#fff"></path>
+    <text x="2030" y="312" font-size="28" font-weight="800" fill="#fff">Vijay · human approver</text>
+    <text x="2030" y="346" font-size="18" fill="#fcd34d">Reviews, merges, approves promotions, deploys and publishes · nothing ships without him</text>
+
+    <g font-size="16">
+      <rect x="1914" y="400" width="446" height="120" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="2" filter="url(#shadow)"></rect>
+      <text x="1936" y="430" font-size="19" font-weight="700" fill="#0f172a">Solo-review rule (GitHub)</text>
+      <text x="1936" y="458" fill="#334155">0 required approvals + required checks</text>
+      <text x="1936" y="482" fill="#334155">Agents cannot approve their own PRs;</text>
+      <text x="1936" y="506" fill="#334155">Vijay reviews and merges by hand</text>
+
+      <rect x="2380" y="400" width="446" height="120" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="2" filter="url(#shadow)"></rect>
+      <text x="2402" y="430" font-size="19" font-weight="700" fill="#0f172a">Approval gates (Azure DevOps)</text>
+      <text x="2402" y="458" fill="#334155">Environment approval checks on</text>
+      <text x="2402" y="482" fill="#334155">uat / prod promotion and DB migrations</text>
+      <text x="2402" y="506" fill="#334155">Weekend evidence review (~30 min)</text>
+    </g>
+
+    <rect x="1914" y="538" width="912" height="118" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"></rect>
+    <text x="1936" y="568" font-size="19" font-weight="700" fill="#9a3412">Everything comes back to Vijay as…</text>
+    <g font-size="16" font-weight="600">
+      <rect x="1936" y="586" width="150" height="46" rx="23" fill="#7c3aed"></rect><text x="2011" y="615" fill="#fff" text-anchor="middle">a pull request</text>
+      <rect x="2098" y="586" width="150" height="46" rx="23" fill="#2563eb"></rect><text x="2173" y="615" fill="#fff" text-anchor="middle">a work item</text>
+      <rect x="2260" y="586" width="170" height="46" rx="23" fill="#e11d48"></rect><text x="2345" y="615" fill="#fff" text-anchor="middle">an approval check</text>
+      <rect x="2442" y="586" width="180" height="46" rx="23" fill="#0f766e"></rect><text x="2532" y="615" fill="#fff" text-anchor="middle">a green/red report</text>
+      <rect x="2634" y="586" width="170" height="46" rx="23" fill="#b45309"></rect><text x="2719" y="615" fill="#fff" text-anchor="middle">a chapter draft</text>
+    </g>
+  </g>
+
+  <!-- ================= CI/CD CARDS ================= -->
+  <g>
+    <!-- GitHub Actions -->
+    <rect x="54" y="806" width="1100" height="312" rx="14" fill="#fff" stroke="#fcd34d" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="54" y="806" width="8" height="312" rx="4" fill="#f59e0b"></rect>
+    <circle cx="86" cy="836" r="16" fill="#24292f"></circle>
+    <path d="M 80 830 l -6 6 6 6 M 92 830 l 6 6 -6 6" stroke="#fff" stroke-width="2.4" fill="none"></path>
+    <text x="112" y="843" font-size="21" font-weight="700" fill="#92400e">GitHub Actions · main CI/CD</text>
+    <rect x="920" y="820" width="254" height="32" rx="16" fill="#ecfdf5" stroke="#10b981"></rect>
+    <text x="1047" y="842" font-size="15" font-weight="700" fill="#047857" text-anchor="middle">OIDC → Azure (UAMI, no secrets)</text>
+
+    <g font-size="15">
+      <rect x="76" y="870" width="250" height="104" rx="10" fill="#fffbeb" stroke="#fcd34d"></rect>
+      <text x="92" y="898" font-size="17" font-weight="700" fill="#92400e">PR checks</text>
+      <text x="92" y="924" fill="#334155">Bicep lint + what-if</text>
+      <text x="92" y="946" fill="#334155">App tests, image builds</text>
+      <text x="92" y="966" fill="#334155">PowerShell checked in CI</text>
+
+      <rect x="340" y="870" width="540" height="104" rx="10" fill="#fffbeb" stroke="#fcd34d"></rect>
+      <text x="356" y="898" font-size="17" font-weight="700" fill="#92400e">Daily loop · dev / stg (after merge to main)</text>
+      <g font-size="14" font-weight="600">
+        <rect x="356" y="912" width="112" height="44" rx="8" fill="#0ea5e9"></rect><text x="412" y="939" fill="#fff" text-anchor="middle">1 Deploy</text>
+        <rect x="484" y="912" width="126" height="44" rx="8" fill="#0ea5e9"></rect><text x="547" y="939" fill="#fff" text-anchor="middle">2 Smoke + eval</text>
+        <rect x="626" y="912" width="112" height="44" rx="8" fill="#f59e0b"></rect><text x="722" y="939" fill="#fff" text-anchor="middle">3 Evidence</text>
+        <rect x="794" y="912" width="112" height="44" rx="8" fill="#e11d48"></rect><text x="850" y="939" fill="#fff" text-anchor="middle">4 Teardown</text>
+      </g>
+
+      <rect x="934" y="870" width="240" height="104" rx="10" fill="#f5f3ff" stroke="#c4b5fd"></rect>
+      <text x="950" y="898" font-size="17" font-weight="700" fill="#6d28d9">Cursor CLI (headless)</text>
+      <text x="950" y="924" fill="#334155">Summarises failed</text>
+      <text x="950" y="946" fill="#334155">daily runs · secret</text>
+      <text x="950" y="966" font-family="monospace" fill="#6d28d9">CURSOR_API_KEY</text>
+    </g>
+    <g font-size="15">
+      <rect x="76" y="990" width="520" height="108" rx="10" fill="#fff1f2" stroke="#fda4af"></rect>
+      <text x="92" y="1018" font-size="17" font-weight="700" fill="#be123c">Hourly reaper + cost guard</text>
+      <text x="92" y="1044" fill="#334155">Deletes ephemeral stacks older than 4 h (TTL tag)</text>
+      <text x="92" y="1068" fill="#334155">90% budget alert triggers the same cleanup</text>
+      <text x="92" y="1090" fill="#334155">Assert-clean fails the job if anything remains</text>
+
+      <rect x="610" y="990" width="524" height="108" rx="10" fill="#f0f9ff" stroke="#7dd3fc"></rect>
+      <text x="626" y="1018" font-size="17" font-weight="700" fill="#0369a1">Triggers &amp; outputs</text>
+      <text x="626" y="1044" fill="#334155">Schedule 19:30 IST or manual workflow_dispatch</text>
+      <text x="626" y="1068" fill="#334155">Evidence artifacts → private book repo figures</text>
+      <text x="626" y="1090" fill="#334155">Artifact handed to Azure Pipelines for promotion</text>
+    </g>
+
+    <!-- Azure Pipelines -->
+    <rect x="1214" y="806" width="582" height="312" rx="14" fill="#fff" stroke="#7dd3fc" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="1214" y="806" width="8" height="312" rx="4" fill="#0284c7"></rect>
+    <circle cx="1246" cy="836" r="16" fill="#0284c7"></circle>
+    <path d="M 1238 836 h 14 m -5 -5 l 5 5 -5 5" stroke="#fff" stroke-width="2.4" fill="none"></path>
+    <text x="1272" y="843" font-size="21" font-weight="700" fill="#075985">Azure Pipelines · promotion</text>
+    <g font-size="15">
+      <rect x="1236" y="870" width="540" height="56" rx="10" fill="#f0f9ff" stroke="#7dd3fc"></rect>
+      <text x="1252" y="894" font-weight="700" fill="#075985">uat / prod promotion (weekend validation only)</text>
+      <text x="1252" y="916" fill="#334155">Workload identity federation · no stored secrets</text>
+
+      <rect x="1236" y="938" width="540" height="56" rx="10" fill="#fff1f2" stroke="#fda4af"></rect>
+      <text x="1252" y="962" font-weight="700" fill="#be123c">Approval check → Vijay</text>
+      <text x="1252" y="984" fill="#334155">Environment approvals gate every promotion</text>
+
+      <rect x="1236" y="1006" width="540" height="56" rx="10" fill="#f0f9ff" stroke="#7dd3fc"></rect>
+      <text x="1252" y="1030" font-weight="700" fill="#075985">PostgreSQL schema migrations</text>
+      <text x="1252" y="1052" fill="#334155">Separate schemas: sustainability · saferoute</text>
+    </g>
+    <text x="1236" y="1090" font-size="14" fill="#64748b">Same goal, two platforms: a book chapter on Actions vs Pipelines</text>
+  </g>
+
+  <!-- ================= OBS CARDS ================= -->
+  <g font-size="16">
+    <rect x="1914" y="806" width="446" height="104" rx="14" fill="#fff" stroke="#5eead4" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="1914" y="806" width="8" height="104" rx="4" fill="#0f766e"></rect>
+    <text x="1938" y="836" font-size="19" font-weight="700" fill="#115e59">Application Insights</text>
+    <text x="1938" y="864" fill="#334155">OpenTelemetry traces, metrics,</text>
+    <text x="1938" y="888" fill="#334155">distributed request maps</text>
+
+    <rect x="2380" y="806" width="446" height="104" rx="14" fill="#fff" stroke="#5eead4" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="2380" y="806" width="8" height="104" rx="4" fill="#0f766e"></rect>
+    <text x="2404" y="836" font-size="19" font-weight="700" fill="#115e59">Log Analytics (persistent)</text>
+    <text x="2404" y="864" fill="#334155">KQL queries, dashboards;</text>
+    <text x="2404" y="888" fill="#334155">traces survive teardown</text>
+
+    <rect x="1914" y="926" width="446" height="92" rx="14" fill="#fff" stroke="#5eead4" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="1914" y="926" width="8" height="92" rx="4" fill="#10b981"></rect>
+    <circle cx="1946" cy="952" r="11" fill="#10b981"></circle>
+    <text x="1966" y="959" font-size="19" font-weight="700" fill="#115e59">Quality Gate</text>
+    <text x="1938" y="988" fill="#334155">Evals + guardrail smoke in daily run</text>
+    <text x="1938" y="1010" fill="#334155">Reports failed gates &amp; score drops</text>
+
+    <rect x="2380" y="926" width="446" height="92" rx="14" fill="#fff" stroke="#fcd34d" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="2380" y="926" width="8" height="92" rx="4" fill="#f59e0b"></rect>
+    <circle cx="2412" cy="952" r="11" fill="#f59e0b"></circle>
+    <text x="2432" y="959" font-size="19" font-weight="700" fill="#115e59">Ops Agent · Azure SRE Agent</text>
+    <text x="2404" y="988" fill="#334155">Investigates injected faults</text>
+    <text x="2404" y="1010" fill="#b45309" font-weight="600">Trial window only · delete after capture</text>
+
+    <rect x="1914" y="1034" width="912" height="84" rx="14" fill="#ccfbf1" stroke="#14b8a6" stroke-width="2"></rect>
+    <text x="1938" y="1066" font-size="19" font-weight="700" fill="#115e59">Evidence pack</text>
+    <text x="1938" y="1096" fill="#134e4a">Logs · test &amp; eval results · KQL snapshots · scripted screenshots · run cost estimate → green/red report to Vijay</text>
+  </g>
+
+  <!-- ================= CORE CARDS ================= -->
+  <g font-size="15">
+    <text x="54" y="1284" font-size="16" fill="#065f46" font-weight="600">rg-guardianmesh-core · Central India · deployed once</text>
+    <rect x="54" y="1300" width="652" height="96" rx="12" fill="#fff" stroke="#6ee7b7" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="54" y="1300" width="8" height="96" rx="4" fill="#059669"></rect>
+    <text x="78" y="1330" font-size="19" font-weight="700" fill="#065f46">Azure DNS · zone azdon.in (existing)</text>
+    <text x="78" y="1356" fill="#334155">guardianmesh.azdon.in · uat. · dev. · stg.guardianmesh.azdon.in</text>
+    <text x="78" y="1380" fill="#64748b">Existing records untouched; subdomains only</text>
+
+    <g>
+      <rect x="54" y="1412" width="318" height="92" rx="12" fill="#fff" stroke="#6ee7b7" stroke-width="2" filter="url(#shadow)"></rect>
+      <text x="76" y="1444" font-size="18" font-weight="700" fill="#065f46">Container Registry</text>
+      <text x="76" y="1470" fill="#334155">ACR Basic · app images</text>
+      <text x="76" y="1492" fill="#64748b">Optional: free GHCR instead</text>
+
+      <rect x="388" y="1412" width="318" height="92" rx="12" fill="#fff" stroke="#6ee7b7" stroke-width="2" filter="url(#shadow)"></rect>
+      <text x="410" y="1444" font-size="18" font-weight="700" fill="#065f46">Key Vault</text>
+      <text x="410" y="1470" fill="#334155">Secrets, soft-delete trap</text>
+      <text x="410" y="1492" fill="#64748b">Workload identity, no keys in code</text>
+
+      <rect x="54" y="1520" width="318" height="92" rx="12" fill="#fff" stroke="#6ee7b7" stroke-width="2" filter="url(#shadow)"></rect>
+      <text x="76" y="1552" font-size="18" font-weight="700" fill="#065f46">Log Analytics</text>
+      <text x="76" y="1578" fill="#334155">Persistent log + trace store</text>
+      <text x="76" y="1600" fill="#64748b">History kept after teardown</text>
+
+      <rect x="388" y="1520" width="318" height="92" rx="12" fill="#fff" stroke="#6ee7b7" stroke-width="2" filter="url(#shadow)"></rect>
+      <text x="410" y="1552" font-size="18" font-weight="700" fill="#065f46">Microsoft Foundry</text>
+      <text x="410" y="1578" fill="#334155">Models, model router, agents</text>
+      <text x="410" y="1600" fill="#64748b">Guardrails, evals · low TPM quota</text>
+    </g>
+    <rect x="54" y="1628" width="652" height="128" rx="12" fill="#d1fae5" stroke="#10b981" stroke-width="2"></rect>
+    <text x="76" y="1658" font-size="18" font-weight="700" fill="#065f46">Governance &amp; cost</text>
+    <text x="76" y="1686" fill="#064e3b">Budget ₹8,000 / month · alerts 50 / 75 / 90% actual, 100% forecast</text>
+    <text x="76" y="1712" fill="#064e3b">Azure Policy: allowed regions, required tags, deny legacy SKUs</text>
+    <text x="76" y="1738" fill="#064e3b">Tags: owner · environment · cost-center · expiry (TTL)</text>
+  </g>
+
+  <!-- ================= EPHEMERAL ================= -->
+  <g font-size="15">
+    <!-- environments strip -->
+    <rect x="824" y="1268" width="1962" height="64" rx="12" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2"></rect>
+    <text x="844" y="1307" font-size="18" font-weight="700" fill="#075985">Environments</text>
+    <g font-size="15" font-weight="600">
+      <rect x="1000" y="1280" width="400" height="40" rx="20" fill="#0ea5e9"></rect><text x="1200" y="1306" fill="#fff" text-anchor="middle">dev · rg-guardianmesh-dev · daily</text>
+      <rect x="1414" y="1280" width="400" height="40" rx="20" fill="#0ea5e9"></rect><text x="1614" y="1306" fill="#fff" text-anchor="middle">stg · rg-guardianmesh-stg · daily</text>
+      <rect x="1868" y="1280" width="440" height="40" rx="20" fill="#f59e0b"></rect><text x="2088" y="1306" fill="#fff" text-anchor="middle">uat · rg-guardianmesh-uat · weekends</text>
+      <rect x="2322" y="1280" width="484" height="40" rx="20" fill="#f59e0b"></rect><text x="2564" y="1306" fill="#fff" text-anchor="middle">prod · rg-guardianmesh-prod · weekends (+ Front Door)</text>
+    </g>
+
+    <!-- portal / SWA -->
+    <rect x="824" y="1352" width="300" height="180" rx="14" fill="#fff" stroke="#f9a8d4" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="824" y="1352" width="300" height="40" rx="14" fill="url(#gApp)"></rect>
+    <rect x="824" y="1378" width="300" height="14" fill="#db2777"></rect>
+    <text x="974" y="1379" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">Static Web Apps Free</text>
+    <text x="974" y="1422" font-size="17" font-weight="700" fill="#9d174d" text-anchor="middle">www. + uat. hosting</text>
+    <text x="974" y="1450" fill="#334155" text-anchor="middle">guardianmesh.azdon.in</text>
+    <text x="974" y="1474" fill="#334155" text-anchor="middle">uat.guardianmesh.azdon.in</text>
+    <text x="974" y="1506" font-size="14" fill="#64748b" text-anchor="middle">2 custom domains per app limit</text>
+    <circle cx="852" cy="1372" r="7" fill="#fde68a"></circle>
+
+    <!-- APP RUNTIME container -->
+    <rect x="1154" y="1352" width="1120" height="300" rx="16" fill="#fdf2f8" stroke="#ec4899" stroke-width="2.5" stroke-dasharray="0"></rect>
+    <text x="1176" y="1382" font-size="20" font-weight="800" fill="#9d174d" letter-spacing="0.5">⑧ APP RUNTIME · AKS Free cluster (1 node)</text>
+    <text x="2252" y="1382" font-size="15" fill="#be185d" text-anchor="end">Ingress: dev. + stg.guardianmesh.azdon.in</text>
+
+    <rect x="1176" y="1400" width="330" height="130" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="2"></rect>
+    <text x="1196" y="1430" font-size="18" font-weight="700" fill="#9d174d">Next.js portal</text>
+    <text x="1196" y="1456" fill="#334155">Sustainability &amp; Safe-Environment</text>
+    <text x="1196" y="1480" fill="#334155">public portal (AI-generated)</text>
+    <text x="1196" y="1510" font-size="14" fill="#64748b">Playwright smoke tests daily</text>
+
+    <rect x="1536" y="1400" width="330" height="130" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="2"></rect>
+    <circle cx="1560" cy="1424" r="10" fill="#10b981"></circle>
+    <text x="1578" y="1430" font-size="18" font-weight="700" fill="#9d174d">Sustainability Service</text>
+    <text x="1556" y="1456" fill="#334155">Python / FastAPI</text>
+    <text x="1556" y="1480" fill="#334155">Air quality, heat, hazards,</text>
+    <text x="1556" y="1504" fill="#334155">green-action guidance</text>
+
+    <rect x="1966" y="1400" width="326" height="130" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="2"></rect>
+    <circle cx="1990" cy="1424" r="10" fill="#10b981"></circle>
+    <text x="2008" y="1430" font-size="18" font-weight="700" fill="#9d174d">SafeRoute Service</text>
+    <text x="1986" y="1456" fill="#334155">Go or .NET</text>
+    <text x="1986" y="1480" fill="#334155">Safer, cleaner-air routes;</text>
+    <text x="1986" y="1504" fill="#334155">circuit breaker → Sustainability</text>
+    <text x="1701" y="1472" font-size="13" fill="#be185d" text-anchor="middle"></text>
+
+    <!-- shared data inside AKS box -->
+    <rect x="1176" y="1550" width="330" height="84" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="2"></rect>
+    <text x="1196" y="1580" font-size="17" font-weight="700" fill="#9d174d">Foundry models (core)</text>
+    <text x="1196" y="1606" fill="#334155">App Agents: grounded answers</text>
+    <text x="1196" y="1626" font-size="14" fill="#64748b">via managed identity</text>
+
+    <rect x="1536" y="1550" width="330" height="84" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="2"></rect>
+    <text x="1556" y="1580" font-size="17" font-weight="700" fill="#9d174d">Ingress controller</text>
+    <text x="1556" y="1606" fill="#334155">Routes portal → services</text>
+    <text x="1556" y="1626" font-size="14" fill="#64748b">dev / stg daily host</text>
+
+    <rect x="1936" y="1550" width="356" height="84" rx="12" fill="#fff" stroke="#f9a8d4" stroke-width="2"></rect>
+    <text x="1956" y="1580" font-size="17" font-weight="700" fill="#9d174d">OpenTelemetry SDK</text>
+    <text x="1956" y="1606" fill="#334155">Traces + metrics from all services</text>
+    <text x="1956" y="1626" font-size="14" fill="#64748b">Exported to App Insights</text>
+
+    <!-- data services -->
+    <rect x="2344" y="1352" width="482" height="140" rx="14" fill="#fff" stroke="#7dd3fc" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="2344" y="1352" width="8" height="140" rx="4" fill="#0284c7"></rect>
+    <text x="2368" y="1384" font-size="19" font-weight="700" fill="#075985">PostgreSQL Flexible Server (B1ms)</text>
+    <text x="2368" y="1412" fill="#334155">One server · separate schemas:</text>
+    <g font-size="14" font-weight="600">
+      <rect x="2368" y="1426" width="190" height="34" rx="8" fill="#dbeafe"></rect><text x="2463" y="1449" fill="#1e40af" text-anchor="middle">sustainability schema</text>
+      <rect x="2570" y="1426" width="180" height="34" rx="8" fill="#dbeafe"></rect><text x="2660" y="1449" fill="#1e40af" text-anchor="middle">saferoute schema</text>
+    </g>
+    <text x="2368" y="1482" font-size="14" fill="#64748b">Curated public datasets ground the agents</text>
+
+    <rect x="2344" y="1512" width="482" height="140" rx="14" fill="#fff" stroke="#7dd3fc" stroke-width="2" filter="url(#shadow)"></rect>
+    <rect x="2344" y="1512" width="8" height="140" rx="4" fill="#dc2626"></rect>
+    <text x="2368" y="1544" font-size="19" font-weight="700" fill="#075985">Azure Managed Redis (B0)</text>
+    <text x="2368" y="1572" fill="#334155">Cache + SafeRoute fallback when</text>
+    <text x="2368" y="1596" fill="#334155">the Sustainability call fails (circuit open)</text>
+    <text x="2368" y="1632" font-size="14" fill="#64748b">₹0 extra: same stack as AKS</text>
+
+    <!-- teardown -->
+    <rect x="824" y="1672" width="1962" height="88" rx="14" fill="#fff1f2" stroke="#e11d48" stroke-width="2"></rect>
+    <rect x="824" y="1672" width="10" height="88" rx="5" fill="url(#gTeardown)"></rect>
+    <text x="852" y="1708" font-size="19" font-weight="800" fill="#be123c">Teardown &amp; safety nets</text>
+    <text x="852" y="1740" font-size="16" fill="#881337">Fresh, identical environment every run · nothing expensive left overnight</text>
+    <g font-size="15" font-weight="600">
+      <rect x="1370" y="1692" width="440" height="48" rx="10" fill="#e11d48"></rect><text x="1590" y="1722" fill="#fff" text-anchor="middle">az stack delete --action-on-unmanage deleteAll (always)</text>
+      <rect x="1824" y="1692" width="300" height="48" rx="10" fill="#be123c"></rect><text x="2014" y="1722" fill="#fff" text-anchor="middle">Hourly reaper · stacks &gt; 4 h</text>
+      <rect x="2178" y="1692" width="290" height="48" rx="10" fill="#be123c"></rect><text x="2323" y="1722" fill="#fff" text-anchor="middle">TTL / expiry tag on resources</text>
+      <rect x="2482" y="1692" width="324" height="48" rx="10" fill="#be123c"></rect><text x="2644" y="1722" fill="#fff" text-anchor="middle">90% budget alert → cleanup</text>
+    </g>
+  </g>
+
+  <!-- ================= LEGEND ================= -->
+  <g filter="url(#shadow)"><rect x="30" y="1804" width="2820" height="136" rx="20" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/></g>
+  <text x="56" y="1838" font-size="20" font-weight="800" fill="#0f172a">Legend</text>
+  <g font-size="16" fill="#1e293b">
+    <line x1="150" y1="1832" x2="222" y2="1832" stroke="#4f46e5" stroke-width="5" stroke-linecap="round"/><polygon points="222,1824 236,1832 222,1840" fill="#4f46e5"/>
+    <text x="246" y="1838">Main delivery / request flow (animated pulses in GIF)</text>
+    <line x1="760" y1="1832" x2="840" y2="1832" stroke="#059669" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+    <text x="852" y="1838">Shared core services: images, secrets, DNS, models</text>
+    <line x1="1360" y1="1832" x2="1440" y2="1832" stroke="#0f766e" stroke-width="4" stroke-dasharray="4 8" stroke-linecap="round"/>
+    <text x="1452" y="1838">Telemetry &amp; evidence</text>
+    <line x1="1660" y1="1832" x2="1740" y2="1832" stroke="#e11d48" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round"/>
+    <text x="1752" y="1838">Approval, review &amp; teardown control</text>
+    <line x1="2140" y1="1832" x2="2210" y2="1832" stroke="#db2777" stroke-width="3.5" stroke-linecap="round"/>
+    <text x="2222" y="1838">App request flow</text>
+    <circle cx="2400" cy="1832" r="10" fill="#10b981"/><text x="2418" y="1838">v1 agent</text>
+    <circle cx="2510" cy="1832" r="10" fill="#f59e0b"/><text x="2528" y="1838">Trial only (SRE Agent)</text>
+    <rect x="2710" y="1822" width="20" height="20" rx="5" fill="#0ea5e9"/><text x="2736" y="1838">Daily</text>
+    ><rect x="2778" y="1822" width="20" height="20" rx="5" fill="#f59e0b"/><text x="2804" y="1838">Weekend</text>
+  </g>
+  <g font-size="15">
+    <text x="56" y="1880" font-size="16" font-weight="700" fill="#0f172a">Zones</text>
+    <rect x="130" y="1862" width="150" height="28" rx="8" fill="#3b82f6"/><text x="205.0" y="1881" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">① Plan</text>
+    <rect x="290" y="1862" width="150" height="28" rx="8" fill="#8b5cf6"/><text x="365.0" y="1881" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">② Build</text>
+    <rect x="450" y="1862" width="150" height="28" rx="8" fill="#334155"/><text x="525.0" y="1881" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">③ Human approval</text>
+    <rect x="610" y="1862" width="150" height="28" rx="8" fill="#f59e0b"/><text x="685.0" y="1881" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">④ CI/CD</text>
+    <rect x="130" y="1898" width="150" height="28" rx="8" fill="#10b981"/><text x="205.0" y="1917" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">⑤ Persistent Core</text>
+    <rect x="290" y="1898" width="150" height="28" rx="8" fill="#0ea5e9"/><text x="365.0" y="1917" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">⑥ Ephemeral envs</text>
+    <rect x="450" y="1898" width="150" height="28" rx="8" fill="#14b8a6"/><text x="525.0" y="1917" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">⑦ Observability</text>
+    <rect x="610" y="1898" width="150" height="28" rx="8" fill="#ec4899"/><text x="685.0" y="1917" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">⑧ App runtime</text>
+    <text x="790" y="1872" font-size="16" font-weight="700" fill="#0f172a">Numbered flows</text>
+    <circle cx="960" cy="1866" r="12" fill="#4f46e5" stroke="#fff" stroke-width="2"/><text x="960" y="1871" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">1</text>
+    <text x="980" y="1871" fill="#1e293b">ADO MCP: Boards → Planner / Builder</text>
+    <circle cx="1600" cy="1866" r="12" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="1600" y="1871" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">2</text>
+    <text x="1620" y="1871" fill="#1e293b">PR + Reviewer summary → Vijay merges</text>
+    <circle cx="2240" cy="1866" r="12" fill="#4f46e5" stroke="#fff" stroke-width="2"/><text x="2240" y="1871" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">3</text>
+    <text x="2260" y="1871" fill="#1e293b">Pull request → GitHub Actions checks</text>
+    <circle cx="960" cy="1894" r="12" fill="#4f46e5" stroke="#fff" stroke-width="2"/><text x="960" y="1899" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">4</text>
+    <text x="980" y="1899" fill="#1e293b">Daily loop: deploy → test → evidence → teardown</text>
+    <circle cx="1600" cy="1894" r="12" fill="#4f46e5" stroke="#fff" stroke-width="2"/><text x="1600" y="1899" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">5</text>
+    <text x="1620" y="1899" fill="#1e293b">Artifact → Azure Pipelines</text>
+    <circle cx="2240" cy="1894" r="12" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="2240" y="1899" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">6</text>
+    <text x="2260" y="1899" fill="#1e293b">Promotion approval request → Vijay</text>
+    <circle cx="960" cy="1922" r="12" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="960" y="1927" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">7</text>
+    <text x="980" y="1927" fill="#1e293b">Approved uat / prod promotion + migrations</text>
+    <circle cx="1600" cy="1922" r="12" fill="#059669" stroke="#fff" stroke-width="2"/><text x="1600" y="1927" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">8</text>
+    <text x="1620" y="1927" fill="#1e293b">Core → stack: images, secrets, DNS, models</text>
+    <circle cx="2240" cy="1922" r="12" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="2240" y="1927" font-size="14" font-weight="800" fill="#fff" text-anchor="middle">9</text>
+    <text x="2260" y="1927" fill="#1e293b">OpenTelemetry traces → App Insights</text>
+  </g>
+  <g id="edges"></g>
+</svg>
+
+<script>
+// ---------- connectors ----------
+const E = document.getElementById('edges');
+const NS = 'http://www.w3.org/2000/svg';
+const COLORS = { flow: '#4f46e5', core: '#059669', obs: '#0f766e', ctrl: '#e11d48', app: '#db2777' };
+// each edge: d path, kind, label {x,y,text,anchor}, animated?, pulses
+const edges = [
+  // 1 Plan -> Build
+  { d: 'M670 337 L740 337', k: 'flow', anim: true, badge: [705, 337, 1] },
+  // 2 Build PR -> Vijay
+  { d: 'M1820 322 L1890 322', k: 'ctrl', anim: true, badge: [1855, 322, 2] },
+  // 3 PR -> GitHub Actions checks
+  { d: 'M1000 680 L1000 742', k: 'flow', anim: true, badge: [1000, 711, 3] },
+  // 4 Actions -> ephemeral daily loop
+  { d: 'M610 1142 L610 1173 L1040 1173 L1040 1204', k: 'flow', anim: true, label: { x: 825, y: 1166, text: 'daily loop: deploy · smoke · evidence · teardown (OIDC)', anchor: 'middle' }, badge: [660, 1173, 4] },
+  // 5 Actions -> Pipelines artifact
+  { d: 'M1154 940 L1214 940', k: 'flow', anim: true, badge: [1184, 940, 5] },
+  // 6 Pipelines -> approval request to Vijay
+  { d: 'M1505 806 L1505 711 L2380 711 L2380 680', k: 'ctrl', anim: true, label: { x: 1900, y: 705, text: 'promotion approval request', anchor: 'middle' }, badge: [1640, 711, 6] },
+  // 7 approved promotion -> uat/prod
+  { d: 'M1505 1118 L1505 1173 L2088 1173 L2088 1280', k: 'ctrl', anim: true, label: { x: 1790, y: 1166, text: 'approved uat / prod promotion + DB migrations', anchor: 'middle' }, badge: [1700, 1173, 7] },
+  // 8 core -> ephemeral
+  { d: 'M730 1508 L800 1508', k: 'core', anim: true, badge: [765, 1508, 8] },
+  // DNS -> SWA
+  { d: 'M706 1348 L765 1348 L765 1440 L824 1440', k: 'core', anim: false },
+  // 9 telemetry
+  { d: 'M2120 1352 L2120 1173 L2865 1173 L2865 900 L2850 900', k: 'obs', anim: true, label: { x: 2560, y: 1166, text: 'OpenTelemetry traces', anchor: 'middle' }, badge: [2300, 1173, 9] },
+  // evidence -> Vijay
+  { d: 'M2370 742 L2370 680', k: 'obs', anim: true, label: { x: 2384, y: 715, text: 'green/red report', anchor: 'start' } },
+];
+
+function el(name, attrs) { const e = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
+
+// arrow markers per kind
+const defs = document.querySelector('defs');
+for (const [k, c] of Object.entries(COLORS)) {
+  const m = el('marker', { id: 'arr-' + k, viewBox: '0 0 10 10', refX: '8', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' });
+  m.appendChild(el('path', { d: 'M0 0 L10 5 L0 10 z', fill: c }));
+  defs.appendChild(m);
+}
+
+const animated = [];
+edges.forEach((e, i) => {
+  const c = COLORS[e.k];
+  const base = el('path', { d: e.d, class: 'flow', stroke: c, 'stroke-width': e.k === 'flow' ? 5 : 4, 'marker-end': 'url(#arr-' + e.k + ')', opacity: 0.9 });
+  if (e.k !== 'flow') base.setAttribute('stroke-dasharray', e.k === 'obs' ? '4 9' : '11 8');
+  E.appendChild(base);
+  if (e.badge) {
+    const [bx, by, n] = e.badge;
+    const bg = el('g', {});
+    bg.appendChild(el('circle', { cx: bx, cy: by, r: 14, fill: c, stroke: '#ffffff', 'stroke-width': 3 }));
+    const bt = el('text', { x: bx, y: by + 5.5, 'font-size': 16, 'font-weight': 800, fill: '#ffffff', 'text-anchor': 'middle' });
+    bt.textContent = String(n);
+    bg.appendChild(bt);
+    E.appendChild(bg);
+  }
+  if (e.label) {
+    const L = e.label;
+    const t = el('text', { x: L.x, y: L.y, 'font-size': 15, 'font-weight': 700, fill: c, 'text-anchor': L.anchor || 'middle', stroke: '#eef2f8', 'stroke-width': 5, 'paint-order': 'stroke' });
+    t.textContent = L.text;
+    if (L.rotate) t.setAttribute('transform', 'rotate(' + L.rotate + ' ' + L.x + ' ' + L.y + ')');
+    E.appendChild(t);
+  }
+  if (e.anim) {
+    const dash = el('path', { d: e.d, class: 'flow', stroke: '#ffffff', 'stroke-width': e.k === 'flow' ? 2.5 : 2, 'stroke-dasharray': '6 26', opacity: 0.85 });
+    E.appendChild(dash);
+    const p = el('path', { d: e.d, fill: 'none', stroke: 'none' });
+    E.appendChild(p);
+    const dots = [];
+    for (let j = 0; j < 2; j++) {
+      const g = el('g', {});
+      g.appendChild(el('circle', { r: 9, fill: c, opacity: 0.25 }));
+      g.appendChild(el('circle', { r: 5, fill: '#ffffff', stroke: c, 'stroke-width': 3 }));
+      E.appendChild(g);
+      dots.push(g);
+    }
+    animated.push({ dash, path: p, dots, len: p.getTotalLength() });
+  }
+});
+
+// ---------- intra-app flows ----------
+(function appFlows() {
+  const c = COLORS.app;
+  const mk = (d, dashed) => { const p = el('path', { d, class: 'flow', stroke: c, 'stroke-width': 3.5, 'marker-end': 'url(#arr-app)' }); if (dashed) p.setAttribute('stroke-dasharray', '8 6'); E.appendChild(p);
+    const q = el('path', { d, fill: 'none', stroke: 'none' }); E.appendChild(q);
+    const dash = el('path', { d, class: 'flow', stroke: '#ffffff', 'stroke-width': 1.8, 'stroke-dasharray': '5 22', opacity: 0.9 }); E.appendChild(dash);
+    const g = el('g', {}); g.appendChild(el('circle', { r: 5, fill: '#ffffff', stroke: c, 'stroke-width': 3 })); E.appendChild(g);
+    animated.push({ dash, path: q, dots: [g], len: q.getTotalLength() });
+    return p; };
+  mk('M1124 1440 L1154 1440');          // SWA-hosted portal -> AKS ingress/API
+  mk('M1506 1465 L1536 1465');          // portal -> Sustainability
+  mk('M1966 1465 L1866 1465');          // SafeRoute -> Sustainability (circuit breaker)
+  mk('M2274 1440 L2344 1440');          // services -> PostgreSQL
+  mk('M2274 1570 L2344 1570', true);     // SafeRoute -> Redis fallback
+  const lab = (x, y, s, anchor) => { const e = el('text', { x, y, 'font-size': 13, 'font-weight': 700, fill: c, 'text-anchor': anchor || 'middle', stroke: '#fdf2f8', 'stroke-width': 4, 'paint-order': 'stroke' }); e.textContent = s; E.appendChild(e); };
+  lab(1916, 1450, 'circuit breaker');
+  lab(2309, 1424, 'SQL');
+  lab(2309, 1596, 'fallback');
+})();
+
+const PERIOD = 3000; // ms loop
+function render(t) {
+  const phase = ((t % PERIOD) + PERIOD) % PERIOD / PERIOD;
+  animated.forEach((a, idx) => {
+    a.dash.setAttribute('stroke-dashoffset', String(-phase * 32 * 3));
+    a.dots.forEach((g, j) => {
+      const f = (phase + j / a.dots.length + idx * 0.13) % 1;
+      const pt = a.path.getPointAtLength(f * a.len);
+      g.setAttribute('transform', 'translate(' + pt.x + ' ' + pt.y + ')');
+      const fade = Math.min(1, Math.min(f, 1 - f) * 8);
+      g.setAttribute('opacity', String(fade));
+    });
+  });
+}
+render(0);
+window.__render = render;
+window.__ready = true;
+</script>
+</body>
+</html>
