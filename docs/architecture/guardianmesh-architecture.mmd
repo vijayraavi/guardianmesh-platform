@@ -1,0 +1,62 @@
+flowchart LR
+  subgraph PLAN["① Plan · Azure Boards (DevOps-400)"]
+    B["Azure Boards<br/>stories · Ready for agent"]
+    W["Azure Repo wiki<br/>build log"]
+  end
+  subgraph BUILD["② Build · Cursor"]
+    P["Planner Agent"]
+    BU["Builder Agent<br/>Cursor cloud agents"]
+    RV["Reviewer Agent"]
+    GH["GitHub repos<br/>platform (public) · book (private)"]
+  end
+  subgraph HUMAN["③ Human approval"]
+    V(["Vijay<br/>only human approver"])
+  end
+  subgraph CICD["④ CI/CD"]
+    GA["GitHub Actions<br/>OIDC federated credentials"]
+    AP["Azure Pipelines<br/>promotion + DB migrations"]
+  end
+  subgraph CORE["⑤ Persistent Core"]
+    K["DNS · ACR · Key Vault<br/>Log Analytics · Microsoft Foundry"]
+  end
+  subgraph EPH["⑥ Ephemeral stack + ⑧ App runtime"]
+    SWA["Static Web Apps Free<br/>www · uat"]
+    AKS["AKS Free · Next.js portal (dev/stg)<br/>Sustainability · SafeRoute"]
+    DB[("PostgreSQL<br/>separate schemas")]
+    RD[("Azure Managed Redis<br/>fallback")]
+  end
+  subgraph OBS["⑦ Observability & quality"]
+    AI["Application Insights<br/>Log Analytics"]
+    QG["Quality Gate · Ops Agent (trial)"]
+  end
+
+  B -->|"① ADO MCP"| P --> BU --> GH
+  GH -->|"③ PR checks"| GA
+  GH -->|"② PR + review summary"| RV --> V
+  GA -->|"④ daily loop (OIDC)"| AKS
+  GA -->|"⑤ artifact"| AP
+  AP -->|"⑥ approval request"| V
+  AP -->|"⑦ approved promotion"| SWA
+  K -.->|"⑧ images, DNS, secrets, models"| AKS
+  SWA --> AKS
+  AKS --> DB
+  AKS -->|"circuit breaker fallback"| RD
+  AKS -.->|"⑨ OpenTelemetry"| AI
+  AI --> QG -.->|"green/red report"| V
+
+  classDef plan fill:#3b82f6,color:#fff,stroke:#1d4ed8
+  classDef build fill:#8b5cf6,color:#fff,stroke:#6d28d9
+  classDef human fill:#0f172a,color:#fff,stroke:#f59e0b,stroke-width:3px
+  classDef cicd fill:#f59e0b,color:#111,stroke:#b45309
+  classDef core fill:#10b981,color:#fff,stroke:#047857
+  classDef eph fill:#0ea5e9,color:#fff,stroke:#0369a1
+  classDef app fill:#ec4899,color:#fff,stroke:#be185d
+  classDef obs fill:#14b8a6,color:#fff,stroke:#0f766e
+  class B,W plan
+  class P,BU,RV,GH build
+  class V human
+  class GA,AP cicd
+  class K core
+  class AKS,DB,RD eph
+  class SWA app
+  class AI,QG obs
