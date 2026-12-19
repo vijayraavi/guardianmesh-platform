@@ -1,0 +1,60 @@
+# Baseline pull request checks (AB#897). Provides the required status check
+# "PR checks" for the main branch ruleset. Read-only; no Azure login.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-checks:
+    name: PR checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Lint GitHub Actions workflows (actionlint)
+        shell: bash
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color
+
+      - name: Lint shell scripts (shellcheck)
+        shell: bash
+        run: |
+          mapfile -t files < <(git ls-files '*.sh')
+          if (( ${#files[@]} == 0 )); then echo "No shell scripts found."; exit 0; fi
+          shellcheck "${files[@]}"
+
+      - name: Check PowerShell scripts (PSScriptAnalyzer, if any)
+        shell: pwsh
+        run: |
+          $files = @(git ls-files '*.ps1' '*.psm1')
+          if ($files.Count -eq 0) { Write-Output 'No PowerShell scripts found.'; exit 0 }
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          $issues = $files | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Error, Warning }
+          if ($issues) { $issues | Format-Table -AutoSize | Out-String | Write-Output; exit 1 }
+
+      - name: Build and lint Bicep files (if any)
+        shell: bash
+        run: |
+          mapfile -t files < <(git ls-files '*.bicep')
+          if (( ${#files[@]} == 0 )); then echo "No Bicep files found."; exit 0; fi
+          az bicep install
+          for f in "${files[@]}"; do
+            echo "::group::$f"
+            az bicep build --file "$f" --stdout > /dev/null
+            az bicep lint --file "$f"
+            echo "::endgroup::"
+          done
