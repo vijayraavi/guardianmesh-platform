@@ -7,7 +7,7 @@ The Persistent Core (`rg-guardianmesh-core`: ACR Basic, Key Vault, Log Analytics
 | `infra/core/core.bicepparam` | Parameter file for `infra/core/main.bicep` (region `centralindia`, CAF tags, resource names) |
 | `scripts/core-stack.sh` | Bash helper: `what-if` (default), `validate`, `deploy` (guarded), `show` |
 
-> **Depends on AB#898** (PR #5), which adds `infra/core/main.bicep` and the modules. Until #898 merges, this PR targets the `feat/AB898-core-baseline-bicep` branch so it only shows the AB#899 changes. Nothing is deployed by this PR.
+> **Depends on AB#898** (PR #5, merged), which adds `infra/core/main.bicep` and the modules. Nothing is deployed by this PR.
 
 ## Stack settings
 
