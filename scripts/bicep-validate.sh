@@ -29,6 +29,7 @@ lint() {
   for f in "${files[@]}"; do
     status="passed"
     if ! log=$(az bicep build --file "$f" --stdout 2>&1 >/dev/null); then status="BUILD FAILED"; failed=1; fi
+    az bicep restore --file "$f" > /dev/null 2>&1 || true  # AB#906: module metadata for use-recent-module-versions
     if ! lintlog=$(az bicep lint --file "$f" 2>&1); then status="LINT FAILED"; failed=1
     elif grep -qiE '(^|[[:space:]])Warning[[:space:]]*:' <<< "$lintlog"; then status="LINT WARNING"; failed=1
     fi
