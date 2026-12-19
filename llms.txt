@@ -1,0 +1,17 @@
+# GuardianMesh Platform
+
+> Public Agentic DevOps monorepo for GuardianMesh — an AI-generated citizen sustainability & safe-route portal plus two polyglot microservices on Azure Kubernetes Service (AKS), built alongside the book *Agentic DevOps in Practice*.
+
+## Key Files
+- [README.md](README.md): Repository overview, architecture summary, and quick start.
+- [AGENTS.md](AGENTS.md): Shared AI agent instructions and non-negotiable engineering rules.
+- [docs/architecture/README.md](docs/architecture/README.md): System architecture diagrams (PNG, GIF, Mermaid).
+- [CONTRIBUTING.md](CONTRIBUTING.md): Branching, PR template, and solo-review workflow.
+- [SECURITY.md](SECURITY.md): Secretless identity policy and vulnerability reporting.
+- [.cursor/rules/guardianmesh.mdc](.cursor/rules/guardianmesh.mdc): Cursor-specific rules for Bicep, CI/CD, and services.
+
+## Stack Summary
+- Frontend: Next.js (TypeScript) on Azure Static Web Apps Free (`guardianmesh.azdon.in`, `uat.guardianmesh.azdon.in`).
+- Services: Sustainability (Python/FastAPI) & SafeRoute (Go or .NET) on AKS Free (`dev.`, `stg.guardianmesh.azdon.in`), linked via circuit breaker with Managed Redis fallback.
+- Data & AI: PostgreSQL Flexible B1ms (separate schemas), Azure Managed Redis B0, Microsoft Foundry (model router, guardrails, evals, tracing).
+- Delivery: GitHub Actions (OIDC) for main CI/CD & daily ephemeral loop; Azure Boards (`Ready for agent` + `AB#`); Azure Pipelines for `uat`/`prod` promotion & DB migrations.

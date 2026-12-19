@@ -1,0 +1,15 @@
+---
+description: Core GuardianMesh platform engineering rules for Bicep, AKS, services, and CI/CD
+globs:
+  - "**/*"
+alwaysApply: true
+---
+
+# GuardianMesh Cursor Rules
+
+- Read `AGENTS.md` at the repository root before making changes.
+- Use **Azure Verified Modules (AVM)** and **Bicep Deployment Stacks** (`--action-on-unmanage deleteAll`) for infrastructure.
+- Use **OIDC / User-Assigned Managed Identities** only; never introduce service principal secrets or legacy services (classic Redis, classic CDN).
+- Keep every ephemeral resource tagged with `project=GuardianMesh`, `environment`, `managedBy=bicep`, and `lifecycle=ephemeral-4h`.
+- Keep PRs small, single-purpose, linked to Azure Boards (`AB#<id>`), and complete all sections of `.github/pull_request_template.md`.
+- Never merge PRs, push to `main`, print secrets, or create billable Azure resources without Vijay's approval.
