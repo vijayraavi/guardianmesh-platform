@@ -53,7 +53,7 @@ Connect-AzAccount
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `AADSTS700213: No matching federated identity record found` | Subject format mismatch (classic vs immutable subject claim) or a manual run on a non-`main` branch | The run's subject has no federated credential (for example a manual run on a feature branch) | Run manually on `main`, or rely on the `pull_request` run |
+| `AADSTS700213: No matching federated identity record found` | Subject format mismatch (classic vs immutable subject claim), or a manual run on a non-`main` branch | Compare the `subject claim` in the login log with the federated credentials; run manually only on `main`, or rely on the `pull_request` run |
 | `No subscriptions found` / permission error after login | Wrong client, tenant or subscription secret, or RBAC removed | Re-check the three Actions secrets and the Contributor assignments on the five resource groups |
 | `NOT FOUND / NO ACCESS` for a resource group | The identity lost Contributor on that group | Re-assign Contributor on that resource group only |
 
