@@ -1,0 +1,6 @@
+# Pinned Azure Verified Module versions (AB#906). Format: <module path> <exact version>
+# Checked by scripts/check-avm-pins.sh. Update this file and the module reference together.
+avm/res/container-registry/registry 0.13.3
+avm/res/key-vault/vault 0.15.0
+avm/res/operational-insights/workspace 0.16.2
+avm/res/container-service/managed-cluster 0.15.0
