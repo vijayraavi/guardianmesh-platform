@@ -1,0 +1,53 @@
+# OIDC smoke test (AB#896): passwordless Azure login with azure/login and the
+# user-assigned managed identity id-guardianmesh-cicd. Read-only: it lists the five
+# rg-guardianmesh-* resource groups and changes nothing.
+name: OIDC smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/oidc-smoke-test.yml'
+      - 'scripts/oidc-smoke-test.sh'
+
+permissions:
+  id-token: write # required to request the GitHub OIDC token
+  contents: read
+
+concurrency:
+  group: oidc-smoke-test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke-test:
+    name: Azure OIDC login and list GuardianMesh resource groups
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show which OIDC subject this run presents
+        shell: bash
+        run: |
+          echo "event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) echo "Expected federated credential subject: repo:<owner>/<repo>:pull_request" ;;
+            *) echo "Expected federated credential subject: repo:<owner>/<repo>:ref:${GITHUB_REF}" ;;
+          esac
+
+      - name: Azure login with OIDC (no client secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: List only the five rg-guardianmesh-* resource groups
+        shell: bash
+        run: bash scripts/oidc-smoke-test.sh
+
+      - name: Azure logout
+        if: always()
+        shell: bash
+        run: az logout || true
