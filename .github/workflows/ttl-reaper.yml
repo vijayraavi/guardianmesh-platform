@@ -1,0 +1,61 @@
+name: TTL reaper
+
+on:
+  schedule:
+    - cron: '17 * * * *' # hourly
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (list candidates only). Uncheck only to delete expired ephemeral resources.'
+        type: boolean
+        default: true
+      confirm:
+        description: 'Type delete-expired to allow deletion when dry run is off'
+        type: string
+        default: ''
+  pull_request:
+    paths:
+      - '.github/workflows/ttl-reaper.yml'
+      - 'scripts/ttl-reaper.sh'
+      - 'scripts/test-ttl-reaper.sh'
+
+permissions:
+  id-token: write # OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: ttl-reaper
+  cancel-in-progress: false
+
+jobs:
+  reaper:
+    name: Find expired ephemeral stacks and resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Offline TTL logic tests
+        shell: bash
+        run: bash scripts/test-ttl-reaper.sh
+
+      - name: Azure login with OIDC (no client secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Run reaper
+        shell: bash
+        env:
+          # Pull requests and scheduled runs are always dry runs. Only a manual run can turn it off.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false && 'false' || 'true' }}
+          REAPER_CONFIRM: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm || '' }}
+        run: bash scripts/ttl-reaper.sh
+
+      - name: Azure logout
+        if: always()
+        shell: bash
+        run: az logout || true
