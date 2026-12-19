@@ -58,3 +58,10 @@ jobs:
             az bicep lint --file "$f"
             echo "::endgroup::"
           done
+
+      - name: PSRule for Azure policy check (AB#905)
+        shell: pwsh
+        run: |
+          Install-Module PSRule.Rules.Azure -RequiredVersion 1.47.0 -Scope CurrentUser -Force
+          az bicep install
+          ./scripts/psrule-check.ps1
