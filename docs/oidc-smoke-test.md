@@ -10,6 +10,10 @@
 | `workflow_dispatch` on `main` | `repo:vijayraavi/guardianmesh-platform:ref:refs/heads/main` | `gh-main` |
 | `workflow_dispatch` on any other branch | `repo:vijayraavi/guardianmesh-platform:ref:refs/heads/<branch>` | none, so login is expected to fail |
 
+### Immutable subject claims
+
+This repository uses GitHub's **immutable OIDC subject claims**, which embed the numeric owner and repository IDs: `repo:<owner>@<owner-id>/<repo>@<repo-id>:...`. The Week 1 federated credentials were created with the classic format (`repo:<owner>/<repo>:...`), so the first pull-request run failed with `AADSTS700213: No matching federated identity record found`. Six additional federated credentials (`gh-main-immutable`, `gh-pull-request-immutable`, `gh-env-{dev,stg,uat,prod}-immutable`) with the immutable subjects were added to `id-guardianmesh-cicd`; the original six were left unchanged. The numeric IDs are deliberately not written in this repository.
+
 The workflow declares `permissions: id-token: write` (needed to request the OIDC token) and `contents: read`. The three IDs are read only from GitHub Actions secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`, which GitHub masks in logs.
 
 ## How to run
@@ -25,6 +29,9 @@ The workflow declares `permissions: id-token: write` (needed to request the OIDC
 gh workflow run oidc-smoke-test.yml --repo vijayraavi/guardianmesh-platform --ref main
 gh run list --repo vijayraavi/guardianmesh-platform --workflow oidc-smoke-test.yml --limit 5
 gh run view --repo vijayraavi/guardianmesh-platform --log <run-id>
+
+# Inspect the subject prefix GitHub puts in OIDC tokens for this repository
+gh api repos/vijayraavi/guardianmesh-platform/actions/oidc/customization/sub
 
 # Run the read-only listing locally with an existing Azure CLI sign-in
 az login
@@ -46,7 +53,7 @@ Connect-AzAccount
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `AADSTS70021: No matching federated identity record found` | The run's subject has no federated credential (for example a manual run on a feature branch) | Run manually on `main`, or rely on the `pull_request` run |
+| `AADSTS700213: No matching federated identity record found` | Subject format mismatch (classic vs immutable subject claim) or a manual run on a non-`main` branch | The run's subject has no federated credential (for example a manual run on a feature branch) | Run manually on `main`, or rely on the `pull_request` run |
 | `No subscriptions found` / permission error after login | Wrong client, tenant or subscription secret, or RBAC removed | Re-check the three Actions secrets and the Contributor assignments on the five resource groups |
 | `NOT FOUND / NO ACCESS` for a resource group | The identity lost Contributor on that group | Re-assign Contributor on that resource group only |
 
