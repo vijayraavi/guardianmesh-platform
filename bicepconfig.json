@@ -23,7 +23,7 @@
         "what-if-short-circuiting": { "level": "off" },
         "prefer-unquoted-property-names": { "level": "warning" },
         "no-conflicting-metadata": { "level": "warning" },
-        "use-recent-module-versions": { "level": "warning" },
+        "use-recent-module-versions": { "level": "off" },
         "secure-params-in-nested-deploy": { "level": "error" },
         "no-loc-expr-outside-params": { "level": "off" },
         "max-outputs": { "level": "warning" },

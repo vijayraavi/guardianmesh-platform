@@ -6,7 +6,7 @@
 
 | Item | Purpose |
 | --- | --- |
-| `bicepconfig.json` | Enables the core linter. Secret-related rules (`secure-parameter-default`, `secure-secrets-in-params`, `outputs-should-not-contain-secrets`, `secure-params-in-nested-deploy`, and others) are errors. Unused parameters, unused variables and unstable identifiers are warnings. `explicit-values-for-loc-params`, `no-loc-expr-outside-params` and `what-if-short-circuiting` are off because they do not fit these templates. |
+| `bicepconfig.json` | Enables the core linter. Secret-related rules (`secure-parameter-default`, `secure-secrets-in-params`, `outputs-should-not-contain-secrets`, `secure-params-in-nested-deploy`, and others) are errors. Unused parameters, unused variables and unstable identifiers are warnings. `explicit-values-for-loc-params`, `no-loc-expr-outside-params` and `what-if-short-circuiting` are off because they do not fit these templates. `use-recent-module-versions` is off because GitHub runners reported "Available module versions have not yet been downloaded" even after `az bicep restore`; `scripts/check-avm-pins.sh` checks module versions instead. |
 | `infra/avm-versions.txt` | One line per AVM module: `<module path> <exact version>`. Current pins: container-registry/registry 0.13.3, key-vault/vault 0.15.0, operational-insights/workspace 0.16.2, container-service/managed-cluster 0.15.0. |
 | `scripts/check-avm-pins.sh` | Reports `NOT PINNED` (version is not exact `x.y.z`), `NOT LISTED`, `MISMATCH` and `UNUSED PIN`. Exits 1 on any of them. |
 | `.github/workflows/pr-checks.yml` | The Bicep step now fails on lint warnings as well as errors, and a new step runs the AVM pin check. |
