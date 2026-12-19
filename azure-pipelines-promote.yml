@@ -1,0 +1,72 @@
+# Azure Pipelines: uat/prod promotion skeleton (AB#901).
+# Manual only. Stages deploy nothing yet; deployment steps are added in later stories.
+# Requires: DevOps-400 billing linked to STAR, and a workload identity federation
+# service connection (passwordless). The service connection name is supplied through
+# the pipeline variable AZURE_SERVICE_CONNECTION, never committed.
+
+trigger: none
+pr: none
+
+parameters:
+  - name: sourceEnvironment
+    displayName: Artifact source environment
+    type: string
+    default: stg
+    values:
+      - stg
+      - uat
+
+variables:
+  # Name of the Azure Resource Manager service connection that uses workload identity federation.
+  azureServiceConnection: $(AZURE_SERVICE_CONNECTION)
+
+stages:
+  - stage: Promote_UAT
+    displayName: Promote to uat
+    jobs:
+      - deployment: DeployUat
+        displayName: Deploy to uat
+        pool:
+          vmImage: ubuntu-latest
+        environment: uat
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  displayName: Verify passwordless Azure login (uat)
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      echo "Signed in with workload identity federation for environment: uat"
+                      az group show --name rg-guardianmesh-uat --query '{name: name, location: location}' -o table
+                      echo "Skeleton only: no resources are deployed by this stage yet."
+
+  - stage: Promote_Prod
+    displayName: Promote to prod
+    dependsOn: Promote_UAT
+    condition: succeeded()
+    jobs:
+      - deployment: DeployProd
+        displayName: Deploy to prod (manual approval on environment prod)
+        pool:
+          vmImage: ubuntu-latest
+        environment: prod
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureCLI@2
+                  displayName: Verify passwordless Azure login (prod)
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      echo "Signed in with workload identity federation for environment: prod"
+                      az group show --name rg-guardianmesh-prod --query '{name: name, location: location}' -o table
+                      echo "Skeleton only: no resources are deployed by this stage yet."
