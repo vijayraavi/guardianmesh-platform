@@ -1,0 +1,3 @@
+# Compiled ARM templates produced by `bicep build`
+infra/**/*.json
+!infra/**/*.parameters.json
