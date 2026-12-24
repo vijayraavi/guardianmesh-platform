@@ -1,0 +1,95 @@
+# Daily ephemeral loop for dev (AB#908): plan (what-if), deploy, smoke, evidence, teardown.
+# Manual only (workflow_dispatch). The default run is a DRY RUN that only runs the read-only
+# stack what-if. Deploy and teardown also need the repository variable ALLOW_DEPLOY=yes
+# (set only after Vijay approves billable resources) and the confirmation text.
+# Teardown runs with always() and deletes the stack with deleteAll.
+name: Daily loop
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (read-only what-if only). Uncheck only for a real loop after approval.'
+        type: boolean
+        default: true
+      confirm:
+        description: 'Type run-daily-loop to allow deploy and teardown when dry run is off'
+        type: string
+        default: ''
+  pull_request:
+    paths:
+      - '.github/workflows/daily-loop.yml'
+      - 'scripts/daily-loop.sh'
+      - 'scripts/test-daily-loop.sh'
+
+permissions:
+  id-token: write # OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: daily-loop
+  cancel-in-progress: false
+
+env:
+  # Pull requests are always dry runs. Only a manual run can turn dry run off.
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false && 'false' || 'true' }}
+  ALLOW_DEPLOY: ${{ vars.ALLOW_DEPLOY || 'no' }}
+  CONFIRM_LOOP: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm || '' }}
+  EVIDENCE_DIR: evidence
+
+jobs:
+  loop:
+    name: Daily loop (dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Offline daily loop tests
+        shell: bash
+        run: bash scripts/test-daily-loop.sh
+
+      - name: Azure login with OIDC (no client secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Plan (read-only stack what-if)
+        shell: bash
+        run: bash scripts/daily-loop.sh plan
+
+      - name: Deploy dev stack
+        if: env.DRY_RUN == 'false'
+        shell: bash
+        run: bash scripts/daily-loop.sh deploy
+
+      - name: Smoke check
+        if: env.DRY_RUN == 'false'
+        shell: bash
+        run: bash scripts/daily-loop.sh smoke
+
+      - name: Collect evidence
+        if: always()
+        shell: bash
+        run: bash scripts/daily-loop.sh evidence
+
+      - name: Tear down dev stack (deleteAll)
+        if: always() && env.DRY_RUN == 'false'
+        shell: bash
+        run: bash scripts/daily-loop.sh teardown
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-loop-evidence
+          path: evidence/
+          if-no-files-found: warn
+
+      - name: Azure logout
+        if: always()
+        shell: bash
+        run: az logout || true
