@@ -35,7 +35,6 @@ env:
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false && 'false' || 'true' }}
   ALLOW_DEPLOY: ${{ vars.ALLOW_DEPLOY || 'no' }}
   CONFIRM_LOOP: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm || '' }}
-  EVIDENCE_DIR: evidence
 
 jobs:
   loop:
@@ -86,7 +85,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: daily-loop-evidence
-          path: evidence/
+          path: ${{ runner.temp }}/guardianmesh-daily-loop-evidence/
           if-no-files-found: warn
 
       - name: Azure logout

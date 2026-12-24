@@ -10,7 +10,7 @@
 | Plan | always | Read-only stack what-if for `stack-guardianmesh-dev` in `rg-guardianmesh-dev`; the stored what-if result is deleted afterwards. |
 | Deploy | only when dry run is off | Creates the dev stack. Refused unless `DRY_RUN=false`, `ALLOW_DEPLOY=yes` and `CONFIRM_LOOP=run-daily-loop`. |
 | Smoke | only when dry run is off | Checks that `aks-guardianmesh-dev` reports `provisioningState=Succeeded`. |
-| Evidence | `always()` | Writes a redacted Markdown file under `evidence/` and uploads it as the `daily-loop-evidence` artifact. |
+| Evidence | `always()` | Writes a redacted Markdown file under `${RUNNER_TEMP:-/tmp}/guardianmesh-daily-loop-evidence/` (outside the repository) and uploads it as the `daily-loop-evidence` artifact. |
 | Teardown | `always()` and only when dry run is off | Deletes `stack-guardianmesh-dev` with `--action-on-unmanage deleteAll`, so it also runs if deploy or smoke failed. Same gates as deploy. |
 
 Three gates protect every change:
@@ -62,7 +62,7 @@ bash scripts/daily-loop.sh teardown
 - Teardown is `always()` in the workflow, and the script itself refuses teardown unless all three gates are open, so a dry run never deletes anything.
 - The TTL reaper (AB#903) is the safety net if a teardown fails.
 - what-if and evidence output can contain subscription IDs; the script redacts GUIDs.
-- `evidence/` is git-ignored.
+- Evidence is written outside the repository (`${RUNNER_TEMP:-/tmp}/guardianmesh-daily-loop-evidence/`), so no `.gitignore` change is needed.
 - The `main` ruleset and GitHub environments (AB#911) are separate; this workflow does not use environments yet.
 
 ## Ideas and suggestions

@@ -1,6 +1,3 @@
 # Compiled ARM templates produced by `bicep build`
 infra/**/*.json
 !infra/**/*.parameters.json
-
-# Daily loop evidence output (AB#908)
-evidence/
