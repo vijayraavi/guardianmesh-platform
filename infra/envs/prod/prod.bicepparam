@@ -1,6 +1,6 @@
 // Ephemeral prod stack parameters for weekend validation (AB#910).
-// Uses the validation template (infra/envs/validation/main.bicep). deployedAtUtc defaults to utcNow.
-using '../validation/main.bicep'
+// Uses the shared ephemeral template (infra/envs/dev/main.bicep) since AB#917. deployedAtUtc defaults to utcNow.
+using '../dev/main.bicep'
 
 param location = 'centralindia'
 param environment = 'prod'

@@ -1,13 +1,13 @@
-// Ephemeral dev/stg stack (AB#902, AB#907) - resource group scope, target rg-guardianmesh-<environment>.
+// Ephemeral dev/stg/uat/prod stack (AB#902, AB#907, AB#917) - resource group scope, target rg-guardianmesh-<environment>.
 // Deployed as a deployment stack with --action-on-unmanage deleteAll (see scripts/dev-stack.sh).
 // Code + build/lint/what-if only. Do not deploy until Vijay approves.
 targetScope = 'resourceGroup'
 
-@description('Azure region for the dev stack.')
+@description('Azure region for the ephemeral stack.')
 param location string = resourceGroup().location
 
-@description('Environment name. stg reuses this template with infra/envs/stg/stg.bicepparam (AB#907).')
-@allowed(['dev', 'stg'])
+@description('Environment name. stg, uat and prod reuse this template with their own .bicepparam files (AB#907, AB#910, AB#917).')
+@allowed(['dev', 'stg', 'uat', 'prod'])
 param environment string = 'dev'
 
 @description('Time-to-live in hours. The hourly reaper (AB#903) deletes the stack after this time.')
@@ -40,7 +40,7 @@ output expiresAtUtc string = dateTimeAdd(deployedAtUtc, 'PT${ttlHours}H')
 
 var expiresAtUtc = dateTimeAdd(deployedAtUtc, 'PT${ttlHours}H')
 
-@description('CAF tags for ephemeral dev and stg resources, including the TTL tags read by the reaper.')
+@description('CAF tags for ephemeral dev, stg, uat and prod resources, including the TTL tags read by the reaper.')
 var tags = union({
   project: 'GuardianMesh'
   environment: environment
@@ -72,5 +72,5 @@ output aksId string = aks.outputs.resourceId
 @description('Name of the AKS cluster.')
 output aksClusterName string = aks.outputs.name
 
-@description('Tags applied to the dev stack resources.')
+@description('Tags applied to the ephemeral stack resources.')
 output appliedTags object = tags

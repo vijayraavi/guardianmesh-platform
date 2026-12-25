@@ -7,7 +7,7 @@ The staging environment reuses the ephemeral dev template `infra/envs/dev/main.b
 ## Layout
 
 ```
-infra/envs/dev/main.bicep        # shared template; environment allowed values: dev, stg
+infra/envs/dev/main.bicep        # shared template; environment allowed values: dev, stg, uat, prod (AB#917)
 infra/envs/dev/dev.bicepparam    # dev parameters
 infra/envs/stg/stg.bicepparam    # stg parameters (using '../dev/main.bicep')
 scripts/dev-stack.sh             # ENV=dev (default) or ENV=stg
