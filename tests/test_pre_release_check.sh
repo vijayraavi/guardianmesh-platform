@@ -56,6 +56,9 @@ else
 fi
 
 fresh
+# The committed CHANGELOG.md now has the v1.0.0 section (AB#955), so remove it
+# from the fixture to keep testing the missing-section failure.
+sed -i -E '/^#+ .*v?1\.0\.0([^0-9]|$)/d' "$work/repo/CHANGELOG.md"
 expect_fail "strict changelog fails without a v1.0.0 section" "has no section for v1.0.0" STRICT_CHANGELOG=1
 
 fresh
