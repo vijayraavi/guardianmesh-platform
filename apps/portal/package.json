@@ -1,0 +1,27 @@
+{
+  "name": "guardianmesh-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GuardianMesh citizen portal skeleton (AB#926): Next.js static export for Azure Static Web Apps Free.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "verify:export": "node scripts/verify-export.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "typescript": "5.9.3"
+  }
+}
