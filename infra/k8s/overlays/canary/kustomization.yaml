@@ -1,0 +1,10 @@
+# Canary rollout (AB#932): a second Deployment per service runs the candidate
+# version; a canary Ingress sends 10% of traffic to the canary Service.
+# Rollback: set canary-weight to "0", then delete the canary resources.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../dev
+  - sustainability-canary.yaml
+  - saferoute-canary.yaml
+  - ingress-canary.yaml

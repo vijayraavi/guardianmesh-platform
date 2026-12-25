@@ -1,0 +1,77 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sustainability
+  namespace: guardianmesh-dev
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /sustainability
+        pathType: Prefix
+        backend:
+          service:
+            name: sustainability
+            port:
+              name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: saferoute
+  namespace: guardianmesh-dev
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /saferoute
+        pathType: Prefix
+        backend:
+          service:
+            name: saferoute
+            port:
+              name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sustainability-canary
+  annotations:
+    nginx.ingress.kubernetes.io/canary: 'true'
+    nginx.ingress.kubernetes.io/canary-weight: '10'
+  namespace: guardianmesh-dev
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /sustainability
+        pathType: Prefix
+        backend:
+          service:
+            name: sustainability-canary
+            port:
+              name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: saferoute-canary
+  annotations:
+    nginx.ingress.kubernetes.io/canary: 'true'
+    nginx.ingress.kubernetes.io/canary-weight: '10'
+  namespace: guardianmesh-dev
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /saferoute
+        pathType: Prefix
+        backend:
+          service:
+            name: saferoute-canary
+            port:
+              name: http

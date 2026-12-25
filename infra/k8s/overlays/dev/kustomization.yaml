@@ -1,0 +1,15 @@
+# dev overlay (AB#932): same base, environment label and namespace suffix.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: guardianmesh-dev
+resources:
+  - ../../base
+labels:
+  - pairs:
+      guardianmesh.io/environment: dev
+    includeSelectors: false
+images:
+  - name: guardianmesh/sustainability
+    newTag: 0.1.0
+  - name: guardianmesh/saferoute
+    newTag: 0.1.0
