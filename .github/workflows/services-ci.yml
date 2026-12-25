@@ -1,0 +1,120 @@
+# Service CI (AB#928): offline build, test and container checks for the
+# Sustainability (Python/FastAPI) and SafeRoute (Go) services.
+# Build only: no image is pushed, no registry login, no Azure login.
+name: Service CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - '.github/workflows/services-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - '.github/workflows/services-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: services-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sustainability:
+    name: Sustainability tests and non-root image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/sustainability
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: services/sustainability/requirements-dev.txt
+
+      - name: Install dependencies
+        shell: bash
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run unit tests (offline)
+        shell: bash
+        run: python -m pytest -q
+
+      - name: Build container image (no push)
+        shell: bash
+        run: docker build -t guardianmesh/sustainability:ci .
+
+      - name: Check the image runs as a non-root user
+        shell: bash
+        run: |
+          set -euo pipefail
+          user=$(docker image inspect -f '{{.Config.User}}' guardianmesh/sustainability:ci)
+          echo "Image user: ${user:-<root>}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == "0" || "$user" == 0:* ]]; then
+            echo "::error::Sustainability image must not run as root"
+            exit 1
+          fi
+          docker run -d --rm --name sustainability -p 8000:8000 guardianmesh/sustainability:ci
+          for i in $(seq 1 30); do
+            if curl -fsS localhost:8000/readyz; then echo; break; fi
+            if (( i == 30 )); then echo "::error::Sustainability /readyz did not become ready"; docker logs sustainability; exit 1; fi
+            sleep 2
+          done
+          uid=$(docker exec sustainability id -u)
+          echo "Running uid: $uid"
+          docker rm -f sustainability
+          [[ "$uid" != "0" ]]
+
+  saferoute:
+    name: SafeRoute vet, tests and distroless image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/saferoute
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: services/saferoute/go.mod
+          cache: false
+
+      - name: Vet and test (offline)
+        shell: bash
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build container image (no push)
+        shell: bash
+        run: docker build -t guardianmesh/saferoute:ci .
+
+      - name: Check the distroless image runs as a non-root user
+        shell: bash
+        run: |
+          set -euo pipefail
+          user=$(docker image inspect -f '{{.Config.User}}' guardianmesh/saferoute:ci)
+          echo "Image user: ${user:-<root>}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == "0" || "$user" == 0:* ]]; then
+            echo "::error::SafeRoute image must not run as root"
+            exit 1
+          fi
+          docker run -d --rm --name saferoute -p 8080:8080 guardianmesh/saferoute:ci
+          for i in $(seq 1 30); do
+            if curl -fsS localhost:8080/readyz; then echo; break; fi
+            if (( i == 30 )); then echo "::error::SafeRoute /readyz did not become ready"; docker logs saferoute; exit 1; fi
+            sleep 2
+          done
+          docker rm -f saferoute
