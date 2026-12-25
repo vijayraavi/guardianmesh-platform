@@ -52,12 +52,21 @@ jobs:
           mapfile -t files < <(git ls-files '*.bicep')
           if (( ${#files[@]} == 0 )); then echo "No Bicep files found."; exit 0; fi
           az bicep install
+          # bicepconfig.json (AB#906) sets the shared lint rules; warnings fail the check.
+          status=0
           for f in "${files[@]}"; do
             echo "::group::$f"
             az bicep build --file "$f" --stdout > /dev/null
-            az bicep lint --file "$f"
+            if ! out=$(az bicep lint --file "$f" 2>&1); then status=1; fi
+            if [[ -n "$out" ]]; then printf '%s\n' "$out"; fi
+            if grep -qiE '(^|[[:space:]])Warning[[:space:]]*:' <<< "$out"; then status=1; fi
             echo "::endgroup::"
           done
+          exit "$status"
+
+      - name: Check pinned AVM versions (AB#906)
+        shell: bash
+        run: bash scripts/check-avm-pins.sh
 
       - name: PSRule for Azure policy check (AB#905)
         shell: pwsh
