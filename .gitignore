@@ -4,3 +4,7 @@ infra/**/*.json
 
 # PSRule for Azure working output (AB#905)
 out/
+
+# Generated Bicep validation summaries
+bicep-lint-summary.md
+bicep-whatif-summary.md
