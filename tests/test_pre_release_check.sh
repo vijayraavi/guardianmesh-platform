@@ -83,7 +83,9 @@ git -C "$work/repo" add -A
 expect_fail "merge-conflict markers" "merge-conflict markers found"
 
 fresh
-printf '\n-----BEGIN OPENSSH PRIVATE KEY-----\n-----END OPENSSH PRIVATE KEY-----\n' >> "$work/repo/docs/leak-fixture.md"
+# Assembled at runtime so this test file does not itself contain a key header.
+dashes='-----'
+printf '\n%sBEGIN OPENSSH PRIVATE KEY%s\n%sEND OPENSSH PRIVATE KEY%s\n' "$dashes" "$dashes" "$dashes" "$dashes" >> "$work/repo/docs/leak-fixture.md"
 git -C "$work/repo" add -A
 expect_fail "committed private key block" "private key block found"
 
