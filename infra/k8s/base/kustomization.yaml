@@ -1,0 +1,10 @@
+# GuardianMesh AKS workload base (AB#932): Sustainability (FastAPI, uid 10001)
+# and SafeRoute (Go distroless, uid 65532). Rendered offline only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - sustainability-deployment.yaml
+  - sustainability-service.yaml
+  - saferoute-deployment.yaml
+  - saferoute-service.yaml

@@ -1,0 +1,46 @@
+# Blue-green rollout (AB#932): blue (current) and green (candidate) Deployments
+# per service. The live Service selects blue; the preview Service selects green.
+# Release: smoke test green through <name>-preview, then switch the live Service
+# selector to green. Rollback: switch the live Service selector back to blue.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../dev
+  - sustainability-green.yaml
+  - saferoute-green.yaml
+  - services-blue-green.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: sustainability
+    patch: |-
+      - op: add
+        path: /spec/selector/matchLabels/guardianmesh.io~1color
+        value: blue
+      - op: add
+        path: /spec/template/metadata/labels/guardianmesh.io~1color
+        value: blue
+  - target:
+      kind: Deployment
+      name: saferoute
+    patch: |-
+      - op: add
+        path: /spec/selector/matchLabels/guardianmesh.io~1color
+        value: blue
+      - op: add
+        path: /spec/template/metadata/labels/guardianmesh.io~1color
+        value: blue
+  - target:
+      kind: Service
+      name: sustainability
+    patch: |-
+      - op: add
+        path: /spec/selector/guardianmesh.io~1color
+        value: blue
+  - target:
+      kind: Service
+      name: saferoute
+    patch: |-
+      - op: add
+        path: /spec/selector/guardianmesh.io~1color
+        value: blue

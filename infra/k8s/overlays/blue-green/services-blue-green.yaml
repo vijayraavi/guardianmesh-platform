@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sustainability-preview
+  labels:
+    app.kubernetes.io/name: sustainability
+    guardianmesh.io/color: green
+  namespace: guardianmesh-dev
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: sustainability
+    guardianmesh.io/color: green
+    guardianmesh.io/track: stable
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: saferoute-preview
+  labels:
+    app.kubernetes.io/name: saferoute
+    guardianmesh.io/color: green
+  namespace: guardianmesh-dev
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: saferoute
+    guardianmesh.io/color: green
+    guardianmesh.io/track: stable
+  ports:
+  - name: http
+    port: 80
+    targetPort: http
