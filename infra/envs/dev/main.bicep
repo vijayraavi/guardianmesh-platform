@@ -1,4 +1,4 @@
-// Ephemeral dev stack (AB#902) - resource group scope, target rg-guardianmesh-dev.
+// Ephemeral dev/stg stack (AB#902, AB#907) - resource group scope, target rg-guardianmesh-<environment>.
 // Deployed as a deployment stack with --action-on-unmanage deleteAll (see scripts/dev-stack.sh).
 // Code + build/lint/what-if only. Do not deploy until Vijay approves.
 targetScope = 'resourceGroup'
@@ -6,8 +6,8 @@ targetScope = 'resourceGroup'
 @description('Azure region for the dev stack.')
 param location string = resourceGroup().location
 
-@description('Environment name.')
-@allowed(['dev'])
+@description('Environment name. stg reuses this template with infra/envs/stg/stg.bicepparam (AB#907).')
+@allowed(['dev', 'stg'])
 param environment string = 'dev'
 
 @description('Time-to-live in hours. The hourly reaper (AB#903) deletes the stack after this time.')
@@ -40,7 +40,7 @@ output expiresAtUtc string = dateTimeAdd(deployedAtUtc, 'PT${ttlHours}H')
 
 var expiresAtUtc = dateTimeAdd(deployedAtUtc, 'PT${ttlHours}H')
 
-@description('CAF tags for ephemeral dev resources, including the TTL tags read by the reaper.')
+@description('CAF tags for ephemeral dev and stg resources, including the TTL tags read by the reaper.')
 var tags = union({
   project: 'GuardianMesh'
   environment: environment

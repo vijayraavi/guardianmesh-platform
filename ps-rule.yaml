@@ -1,0 +1,46 @@
+# PSRule for Azure options (AB#905). Used by scripts/psrule-check.ps1 locally and in PR checks.
+# Rules listed under rule.exclude are deliberate GuardianMesh exceptions for every target.
+# Each one has a reason in the "Suppressions" table of docs/psrule-for-azure.md.
+# Any rule that is not listed here fails the check, so new findings are never hidden silently.
+
+include:
+  module:
+    - PSRule.Rules.Azure
+
+rule:
+  exclude:
+    # Cost guardrail: the learning subscription has a small monthly budget.
+    - Azure.ACR.MinSku          # ACR Basic is enough for learning; Premium adds cost
+    - Azure.ACR.GeoReplica      # single region (centralindia) by design
+    - Azure.Log.Replication     # Log Analytics cross-region replication is paid resiliency
+    - Azure.AKS.UptimeSLA       # AKS Free tier; the Standard tier SLA is paid
+    - Azure.AKS.MinNodeCount    # one small system node (Standard_B2s) to stay within budget
+
+    # Paid monitoring add-ons are out of scope for short-lived learning stacks.
+    - Azure.AKS.ContainerInsights
+    - Azure.AKS.DefenderProfile
+    - Azure.AKS.AuditLogs
+    - Azure.AKS.PlatformLogs
+    - Azure.KeyVault.Logs       # core Key Vault holds no secrets yet; revisit before storing any
+
+    # Daily ephemeral clusters (TTL 4h) use AKS defaults; hardening is a later improvement.
+    - Azure.AKS.AutoScaling
+    - Azure.AKS.NodeMinPods
+    - Azure.AKS.MaintenanceWindow
+    - Azure.AKS.NodeAutoUpgrade
+    - Azure.AKS.NetworkPolicy
+    - Azure.AKS.AuthorizedIPs
+    - Azure.AKS.SecretStore
+
+    # Public endpoints with identity-based access are accepted for the learning environment.
+    - Azure.KeyVault.Firewall   # reached from GitHub-hosted runners; RBAC + purge protection instead
+    - Azure.ACR.ExportPolicy    # export policy is a Premium-only setting
+
+suppression:
+  # Findings from nested Azure Verified Module deployments, not GuardianMesh parameters.
+  # Suppression matches exact target names only (no wildcards), so each AVM wrapper is listed.
+  Azure.Deployment.SecureParameter:
+    - avm-container-registry
+    - avm-key-vault
+    - avm-log-analytics
+    - avm-aks
