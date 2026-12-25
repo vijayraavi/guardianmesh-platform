@@ -8,7 +8,10 @@
 - [docs/architecture/README.md](docs/architecture/README.md): System architecture diagrams (PNG, GIF, Mermaid).
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branching, PR template, and solo-review workflow.
 - [SECURITY.md](SECURITY.md): Secretless identity policy and vulnerability reporting.
-- [.cursor/rules/guardianmesh.mdc](.cursor/rules/guardianmesh.mdc): Cursor-specific rules for Bicep, CI/CD, and services.
+- [.grok/rules/00-core-guardrails.md](.grok/rules/00-core-guardrails.md): Canonical Grok Build guardrails (one PR per story, human merge only, budget and TTL tags, OIDC, pinned AVM and Action SHAs, no secrets).
+- [.grok/agents/planner.md](.grok/agents/planner.md), [.grok/agents/builder.md](.grok/agents/builder.md), [.grok/agents/reviewer.md](.grok/agents/reviewer.md): Grok Build Planner, Builder, and Reviewer agent roles.
+- [scripts/grok-failure-summary.sh](scripts/grok-failure-summary.sh): CI failure triage with `grok -p` and a deterministic offline fallback.
+- [.cursor/rules/guardianmesh.mdc](.cursor/rules/guardianmesh.mdc): Compatibility rules for Bicep, CI/CD, and services.
 
 ## Stack Summary
 - Frontend: Next.js (TypeScript) on Azure Static Web Apps Free (`guardianmesh.azdon.in`, `uat.guardianmesh.azdon.in`).
