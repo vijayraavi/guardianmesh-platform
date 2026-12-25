@@ -35,6 +35,25 @@ param nodeCount int = 1
 @description('Optional Kubernetes version. Empty uses the AKS default.')
 param kubernetesVersion string = ''
 
+@description('Deploy the optional data tier: PostgreSQL Flexible Server B1ms and Azure Managed Redis B0 (AB#927). Default false, so the daily loop cost does not change.')
+param deployDataTier bool = false
+
+@description('PostgreSQL Flexible Server name, used only when deployDataTier is true.')
+param postgresName string = 'psql-guardianmesh-${environment}'
+
+@description('Azure Managed Redis name, used only when deployDataTier is true.')
+param redisName string = 'amr-guardianmesh-${environment}'
+
+@description('Optional. Object ID of the PostgreSQL Microsoft Entra administrator. Supplied at deployment time only; never committed.')
+param postgresEntraAdminObjectId string = ''
+
+@description('Optional. Principal name of the PostgreSQL Microsoft Entra administrator. Supplied at deployment time only.')
+param postgresEntraAdminPrincipalName string = ''
+
+@description('Type of the PostgreSQL Microsoft Entra administrator.')
+@allowed(['Group', 'ServicePrincipal', 'User'])
+param postgresEntraAdminPrincipalType string = 'Group'
+
 @description('Expiry timestamp (UTC) = deployedAtUtc + ttlHours. Written to the expiresAtUtc tag.')
 output expiresAtUtc string = dateTimeAdd(deployedAtUtc, 'PT${ttlHours}H')
 
@@ -66,6 +85,27 @@ module aks 'modules/aks.bicep' = {
   }
 }
 
+module postgresql 'modules/postgresql.bicep' = if (deployDataTier) {
+  name: 'dev-postgresql'
+  params: {
+    name: postgresName
+    location: location
+    tags: tags
+    entraAdminObjectId: postgresEntraAdminObjectId
+    entraAdminPrincipalName: postgresEntraAdminPrincipalName
+    entraAdminPrincipalType: postgresEntraAdminPrincipalType
+  }
+}
+
+module managedRedis 'modules/managed-redis.bicep' = if (deployDataTier) {
+  name: 'dev-managed-redis'
+  params: {
+    name: redisName
+    location: location
+    tags: tags
+  }
+}
+
 @description('Resource ID of the AKS cluster.')
 output aksId string = aks.outputs.resourceId
 
@@ -74,3 +114,12 @@ output aksClusterName string = aks.outputs.name
 
 @description('Tags applied to the ephemeral stack resources.')
 output appliedTags object = tags
+
+@description('Whether the optional data tier is included in this deployment.')
+output dataTierEnabled bool = deployDataTier
+
+@description('PostgreSQL Flexible Server name, or empty when the data tier is not deployed.')
+output postgresqlName string = deployDataTier ? postgresql!.outputs.name : ''
+
+@description('Azure Managed Redis name, or empty when the data tier is not deployed.')
+output managedRedisName string = deployDataTier ? managedRedis!.outputs.name : ''
