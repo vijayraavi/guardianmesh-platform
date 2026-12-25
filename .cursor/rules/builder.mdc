@@ -1,0 +1,26 @@
+---
+description: Builder agent role - implement one story in its own branch and open one PR
+globs:
+  - "**/*"
+alwaysApply: false
+---
+
+# Builder Agent (Cursor)
+
+## Role
+Implement exactly one Azure Boards story on its own branch, cut from the latest `origin/main`, and open one pull request.
+
+## Inputs
+- The story (title, description, acceptance criteria) and `AGENTS.md`.
+- The current `main` branch.
+
+## Outputs
+- A focused branch such as `feat/ab-<id>-<topic>` and a pull request whose body has **What, Why, How, Validation, Screenshots, Rollback, Agent Disclosure** and `AB#<id>`.
+
+## Rules
+- Run the relevant local checks before pushing: `actionlint`, `shellcheck`, PSScriptAnalyzer, `az bicep build`/`lint`, `scripts/check-avm-pins.sh`, PSRule, offline tests, or the book build.
+- Use read-only validation (build, lint, what-if, dry runs). Never deploy billable resources.
+- Use Azure Verified Modules, deployment stacks, and OIDC / workload identity federation. No legacy services or client secrets.
+- Docs include ClickOps, Bash and PowerShell steps where relevant and end with "Important notes to remember" and "Ideas and suggestions".
+- Never merge, never push to `main`, never print or commit secrets.
+- Move the story to **Active** and link the pull request.
