@@ -4,3 +4,5 @@ avm/res/container-registry/registry 0.13.3
 avm/res/key-vault/vault 0.15.0
 avm/res/operational-insights/workspace 0.16.2
 avm/res/container-service/managed-cluster 0.15.0
+avm/res/db-for-postgre-sql/flexible-server 0.16.2
+avm/res/cache/redis-enterprise 0.6.0
