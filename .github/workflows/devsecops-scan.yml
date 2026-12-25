@@ -1,0 +1,130 @@
+# DevSecOps supply-chain scan (AB#938): Trivy configuration and filesystem
+# scans, CycloneDX SBOMs for the service images, and a non-root Dockerfile
+# policy check. Build and scan only: no image is pushed, no registry login,
+# no Azure login.
+name: DevSecOps scan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'infra/**'
+      - '.github/workflows/**'
+      - '.github/workflows/devsecops-scan.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'infra/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  config-and-filesystem:
+    name: Trivy config and filesystem scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Scan infrastructure and workflow configuration (Trivy config)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+      - name: Scan the repository filesystem for vulnerabilities and secrets (Trivy fs)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  nonroot-dockerfile-policy:
+    name: Non-root Dockerfile policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check every Dockerfile ends with a non-root USER
+        shell: bash
+        run: |
+          set -euo pipefail
+          problems=0
+          checked=0
+          while IFS= read -r df; do
+            checked=$((checked + 1))
+            user=$(grep -iE '^[[:space:]]*USER[[:space:]]+' "$df" | tail -n 1 | awk '{print $2}' || true)
+            if [[ -z "$user" ]]; then
+              echo "FAIL $df: no USER instruction; the image would run as root"
+              problems=$((problems + 1))
+              continue
+            fi
+            name="${user%%:*}"
+            if [[ "$name" == "root" || "$name" == "0" ]]; then
+              echo "FAIL $df: final USER is root ($user)"
+              problems=$((problems + 1))
+            else
+              echo "OK $df: final USER $user"
+            fi
+          done < <(git ls-files '**/Dockerfile' 'Dockerfile' | sort -u)
+          echo "Checked $checked Dockerfile(s), $problems problem(s)."
+          exit "$((problems > 0 ? 1 : 0))"
+
+  sbom:
+    name: Build service images and CycloneDX SBOMs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        service: [sustainability, saferoute]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build the image (no push)
+        shell: bash
+        run: docker build -t "guardianmesh/${{ matrix.service }}:scan" "services/${{ matrix.service }}"
+
+      - name: Generate a CycloneDX SBOM (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: guardianmesh/${{ matrix.service }}:scan
+          format: cyclonedx
+          output: sbom-${{ matrix.service }}.cdx.json
+
+      - name: Scan the image for HIGH and CRITICAL vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: guardianmesh/${{ matrix.service }}:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+
+      # Report only: base-image findings that already have fixes are listed in the
+      # job log and the SBOM, but do not fail the pull request until base images
+      # are refreshed in a separate change.
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-${{ matrix.service }}
+          path: sbom-${{ matrix.service }}.cdx.json
+          if-no-files-found: error
