@@ -1,6 +1,7 @@
-# DevSecOps supply-chain scan (AB#938): Trivy configuration and filesystem
-# scans, CycloneDX SBOMs for the service images, and a non-root Dockerfile
-# policy check. Build and scan only: no image is pushed, no registry login,
+# DevSecOps supply-chain scan (AB#938, blocking image gate AB#954): Trivy
+# configuration and filesystem scans, CycloneDX SBOMs and blocking Trivy
+# container image vulnerability scans for the service images, and a non-root
+# Dockerfile policy check. Build and scan only: no image is pushed, no registry login,
 # no Azure login.
 name: DevSecOps scan
 
@@ -92,7 +93,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        service: [sustainability, saferoute]
+        service: [sustainability, saferoute, foundry-orchestrator]
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -116,11 +117,11 @@ jobs:
           image-ref: guardianmesh/${{ matrix.service }}:scan
           severity: HIGH,CRITICAL
           ignore-unfixed: true
-          exit-code: '0'
+          exit-code: '1'
 
-      # Report only: base-image findings that already have fixes are listed in the
-      # job log and the SBOM, but do not fail the pull request until base images
-      # are refreshed in a separate change.
+      # Blocking (AB#954): after base-image hardening (AB#948) removed every
+      # fixable HIGH and CRITICAL finding, a fixable HIGH or CRITICAL image
+      # vulnerability fails the pull request.
 
       - name: Upload the SBOM
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -10,7 +10,7 @@ Pull request workflow [`.github/workflows/devsecops-scan.yml`](../.github/workfl
 | --- | --- | --- |
 | **Trivy config and filesystem scan** | Trivy configuration scan of infrastructure and workflow files for HIGH and CRITICAL misconfigurations; Trivy filesystem scan for HIGH and CRITICAL dependency vulnerabilities with a fix available, and for committed secrets. | A HIGH or CRITICAL misconfiguration, fixable vulnerability or secret is found. |
 | **Non-root Dockerfile policy** | Every tracked `Dockerfile` has a final `USER` instruction that is not `root` or `0`. | A Dockerfile has no `USER` or ends as root. |
-| **Build service images and CycloneDX SBOMs** | Builds the Sustainability and SafeRoute images, writes a CycloneDX SBOM for each with Trivy, scans each image for HIGH and CRITICAL vulnerabilities, and uploads the SBOM as a workflow artifact. | The build or SBOM generation fails. The image vulnerability scan reports findings without failing (see notes). |
+| **Build service images and CycloneDX SBOMs** | Builds the Sustainability, SafeRoute and Microsoft Foundry orchestrator images, writes a CycloneDX SBOM for each with Trivy, scans each image for HIGH and CRITICAL vulnerabilities that have a fix available, and uploads the SBOM as a workflow artifact. | The build or SBOM generation fails, or the image scan finds a fixable HIGH or CRITICAL vulnerability. Since AB#954 the image scan is blocking (`exit-code: '1'`, `ignore-unfixed: true`, `severity: HIGH,CRITICAL`). |
 
 ## Guardrails
 
@@ -24,8 +24,8 @@ Pull request workflow [`.github/workflows/devsecops-scan.yml`](../.github/workfl
 ### ClickOps
 
 1. Open the pull request on GitHub and open the **Checks** tab.
-2. Confirm **PR checks**, **Supply-chain gate**, **Trivy config and filesystem scan**, **Non-root Dockerfile policy** and both **Build service images and CycloneDX SBOMs** jobs are green.
-3. Open the SBOM job summary and download the `sbom-sustainability` and `sbom-saferoute` artifacts.
+2. Confirm **PR checks**, **Supply-chain gate**, **Trivy config and filesystem scan**, **Non-root Dockerfile policy** and all three **Build service images and CycloneDX SBOMs** jobs are green.
+3. Open the SBOM job summary and download the `sbom-sustainability`, `sbom-saferoute` and `sbom-foundry-orchestrator` artifacts.
 
 ### Bash
 
@@ -40,6 +40,13 @@ docker build -t guardianmesh/sustainability:scan services/sustainability
 trivy image --format cyclonedx --output sbom-sustainability.cdx.json guardianmesh/sustainability:scan
 docker build -t guardianmesh/saferoute:scan services/saferoute
 trivy image --format cyclonedx --output sbom-saferoute.cdx.json guardianmesh/saferoute:scan
+docker build -t guardianmesh/foundry-orchestrator:scan services/foundry-orchestrator
+trivy image --format cyclonedx --output sbom-foundry-orchestrator.cdx.json guardianmesh/foundry-orchestrator:scan
+
+# Blocking image gate: exits 1 on a fixable HIGH or CRITICAL vulnerability.
+for s in sustainability saferoute foundry-orchestrator; do
+  trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "guardianmesh/${s}:scan"
+done
 ```
 
 ### PowerShell
@@ -53,6 +60,12 @@ trivy fs --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit
 
 docker build -t guardianmesh/sustainability:scan services/sustainability
 trivy image --format cyclonedx --output sbom-sustainability.cdx.json guardianmesh/sustainability:scan
+
+# Blocking image gate: exits 1 on a fixable HIGH or CRITICAL vulnerability.
+foreach ($s in 'sustainability', 'saferoute', 'foundry-orchestrator') {
+    docker build -t "guardianmesh/${s}:scan" "services/$s"
+    trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "guardianmesh/${s}:scan"
+}
 ```
 
 ## Results recorded for this change
@@ -64,14 +77,25 @@ trivy image --format cyclonedx --output sbom-sustainability.cdx.json guardianmes
 - CycloneDX SBOMs generated: Sustainability 139 components, SafeRoute 9 components (CycloneDX 1.7).
 - Image vulnerability scan (HIGH and CRITICAL, fixable only): Sustainability 5 HIGH, SafeRoute 27 HIGH, mostly base-image packages. Reported, not blocking.
 
+## Blocking image gate (AB#954)
+
+Week 15 turns the container image vulnerability scan into a blocking gate and adds the Microsoft Foundry orchestrator image to the same matrix, so all three service images are built, scanned and given a CycloneDX SBOM.
+
+| Setting | Before | After |
+| --- | --- | --- |
+| Image scan `exit-code` | `'0'` (report only) | `'1'` (blocking) |
+| `severity` | `HIGH,CRITICAL` | `HIGH,CRITICAL` |
+| `ignore-unfixed` | `true` | `true` |
+| Images scanned | Sustainability, SafeRoute | Sustainability, SafeRoute, Microsoft Foundry orchestrator |
+
 ## Important notes to remember
 
-- The image vulnerability scan is report-only (`exit-code: '0'`) because the current base images already contain fixable HIGH findings. Refreshing base images belongs in a separate change that touches `services/**`. Switch to `exit-code: '1'` after that.
+- The image vulnerability scan is blocking (`exit-code: '1'`) since AB#954. Base-image hardening (AB#948, platform PR #38) removed every fixable HIGH and CRITICAL finding from the Sustainability, SafeRoute and Microsoft Foundry orchestrator images, so a new fixable HIGH or CRITICAL finding now fails the pull request. Unfixed vulnerabilities are ignored (`ignore-unfixed: true`) until a fix is published.
 - SBOM artifacts are kept by GitHub Actions for the repository's artifact retention period.
 - The workflow is not a required status check until the `main` ruleset is updated by Vijay.
 
 ## Ideas and suggestions
 
-- Refresh the Python and distroless base images, then make the image vulnerability scan blocking.
+- Review unfixed HIGH and CRITICAL findings on a schedule, and refresh base images when fixes are published.
 - Sign images and attach SBOM attestations with GitHub artifact attestations once images are pushed to Azure Container Registry through OIDC.
 - Add CodeQL and dependency review, and scan Microsoft Foundry agent prompts and outputs with AI red teaming in Chapter 12.
