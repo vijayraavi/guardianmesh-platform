@@ -44,8 +44,37 @@ See [`docs/architecture/`](docs/architecture/README.md) for architecture diagram
 | Passwordless OIDC and environments | [`.github/workflows/oidc-smoke-test.yml`](.github/workflows/oidc-smoke-test.yml) | [OIDC smoke test](docs/oidc-smoke-test.md), [GitHub environments](docs/github-environments.md), [branch ruleset](docs/branch-ruleset.md) |
 | Azure Pipelines `uat`/`prod` promotion | [`azure-pipelines-promote.yml`](azure-pipelines-promote.yml) | [Promotion skeleton](docs/azure-pipelines-promotion.md), [promotion checks](docs/azure-pipelines-promotion-checks.md) |
 | Policy and agent workflows | [`scripts`](scripts) | [PSRule for Azure](docs/psrule-for-azure.md), [Bicep config and AVM pins](docs/bicep-config-and-avm-pins.md), [Cursor agent crew](docs/cursor-agent-crew.md), [Cursor failure summary](docs/cursor-failure-summary.md) |
+| Grok Build rules, agents and failure triage | [`.grok/rules`](.grok/rules/00-core-guardrails.md), [`.grok/agents`](.grok/agents), [`scripts/grok-failure-summary.sh`](scripts/grok-failure-summary.sh) | Canonical Grok Build workflow ([docs.grok.com/build](https://docs.grok.com/build/)); see [Grok Build workflow](#grok-build-workflow) |
 | Capstone verification | [`scripts/capstone-smoke.sh`](scripts/capstone-smoke.sh) | [Capstone verification](docs/capstone-verification.md) |
 | v1.0.0 release and rollback | [`scripts/pre-release-check.sh`](scripts/pre-release-check.sh) | [Release and rollback runbook](docs/release-v1-runbook.md), [changelog](CHANGELOG.md) |
+
+## Grok Build Workflow
+
+Grok Build is the canonical agent workflow for this repository (<https://docs.grok.com/build/>).
+
+- [`.grok/rules/00-core-guardrails.md`](.grok/rules/00-core-guardrails.md): always-on engineering guardrails loaded by `grok` for every session.
+- [`.grok/agents/planner.md`](.grok/agents/planner.md), [`.grok/agents/builder.md`](.grok/agents/builder.md), [`.grok/agents/reviewer.md`](.grok/agents/reviewer.md): Planner, Builder, and Reviewer roles with inputs, handoff contracts, and stop conditions.
+- [`scripts/grok-failure-summary.sh`](scripts/grok-failure-summary.sh): read-only CI failure triage with `grok -p` (read-only `--sandbox`, model from `GROK_MODEL`, default `grok-4.7`) and a deterministic offline fallback when the `grok` CLI or `XAI_API_KEY` is unavailable.
+
+```bash
+# Start an interactive, repo-aware Grok Build session
+grok
+
+# Inspect which rules and agents Grok Build loads for this repository
+grok inspect
+
+# Summarise a failed workflow run (offline fallback when grok or XAI_API_KEY is missing)
+bash scripts/grok-failure-summary.sh <run-id>
+
+# Summarise a saved failed-step log
+bash scripts/grok-failure-summary.sh --log-file failed-step.log
+```
+
+```powershell
+# Same triage from PowerShell
+bash scripts/grok-failure-summary.sh <run-id>
+python -m pytest -q tests/test_grok_failure_summary.py
+```
 
 ## Workflow
 

@@ -1,6 +1,6 @@
 # AGENTS.md — GuardianMesh Platform
 
-Shared instructions for all AI coding agents (Cursor cloud agents, Cursor editor agent, Cursor CLI, or GitHub Copilot).
+Shared instructions for all AI coding agents, including Grok Build (`grok` TUI, `grok -p` headless runs, and cloud agents) and GitHub Copilot.
 
 ## Mission & Architecture
 - **Monorepo:** Bicep (AVM + Deployment Stacks), AI-generated Next.js frontend (Static Web Apps Free), Sustainability Service (Python/FastAPI), SafeRoute Service (Go or .NET), Foundry agents, evals, and CI/CD workflows.
@@ -16,7 +16,10 @@ Shared instructions for all AI coding agents (Cursor cloud agents, Cursor editor
 6. **Security:** Never hardcode secrets, tokens, subscription IDs, or personal PII. Blur sensitive fields in screenshots.
 
 ## Important notes to remember
-- Shared project standards live here (`AGENTS.md`); Cursor-specific glob rules live in `.cursor/rules/`.
+- Shared project standards live here (`AGENTS.md`). The canonical Grok Build workflow uses `.grok/rules/` and `.grok/agents/` (see <https://docs.grok.com/build/>); the earlier `.cursor/rules/` role files remain for compatibility.
+- **Grok Build rules:** [`.grok/rules/00-core-guardrails.md`](.grok/rules/00-core-guardrails.md) holds the always-on guardrails (one PR per story, human approval and merge only, ₹8,000 budget and ephemeral TTL tags, passwordless OIDC, pinned AVM and 40-character Action SHAs, zero secret printing).
+- **Grok Build agents:** [`.grok/agents/planner.md`](.grok/agents/planner.md) (read-only planning, `plan.md` handoff contract), [`.grok/agents/builder.md`](.grok/agents/builder.md) (one branch, tests, one PR, max 3 retry iterations), and [`.grok/agents/reviewer.md`](.grok/agents/reviewer.md) (independent checklist, structured findings, never merges).
+- **CI failure triage:** [`scripts/grok-failure-summary.sh`](scripts/grok-failure-summary.sh) summarises a failed run with `grok -p` in a read-only sandbox (model from `GROK_MODEL`, default `grok-4.7`) and writes a deterministic offline summary when the `grok` CLI or `XAI_API_KEY` is not available. Offline tests: `python -m pytest tests/test_grok_failure_summary.py`.
 - Keep `main` always deployable; the daily workflow verifies `main` end to end.
 
 ## Ideas and suggestions
