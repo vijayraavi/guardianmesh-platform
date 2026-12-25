@@ -1,9 +1,8 @@
 """Curated offline grounding data for the Sustainability and SafeRoute agents.
 
-The live agents will call the Sustainability and SafeRoute services. For offline
-development and evaluation the orchestrator grounds answers in this small,
-illustrative dataset, so tests never need a Microsoft Foundry project, network
-access or credentials.
+When SUSTAINABILITY_URL or SAFEROUTE_URL are unset or unreachable, the tool
+clients in app/tools.py fall back to this curated dataset and explicitly record
+fallback_used=True in each ToolCallRecord so offline execution is never hidden.
 """
 
 from __future__ import annotations
@@ -44,6 +43,26 @@ NEIGHBORHOODS: dict[str, dict[str, Any]] = {
             "Choose the lake loop for an evening walk.",
         ],
     },
+    "green-park": {
+        "name": "Green Park",
+        "airQualityIndex": 41,
+        "airQualityBand": "Good",
+        "heatRisk": "low",
+        "greenActions": [
+            "Join the weekend tree-care walk in Green Park.",
+            "Use the refill station near the park gate instead of buying bottled water.",
+        ],
+    },
+    "market-square": {
+        "name": "Market Square",
+        "airQualityIndex": 148,
+        "airQualityBand": "Moderate",
+        "heatRisk": "high",
+        "greenActions": [
+            "Avoid the main market road at peak traffic hours; use the shaded lane behind the square.",
+            "Carry water and rest in the shaded community hall between 12 PM and 4 PM.",
+        ],
+    },
 }
 
 ROUTES: dict[tuple[str, str], dict[str, Any]] = {
@@ -51,19 +70,49 @@ ROUTES: dict[tuple[str, str], dict[str, Any]] = {
         "recommended": "riverside-greenway-hillcrest",
         "mode": "walk or cycle",
         "distanceKm": 3.4,
+        "durationMinutes": 38,
         "reason": "Shaded greenway with lower traffic exposure than the main road.",
+        "via": ["riverside path", "greenway bridge"],
     },
     ("riverside", "lakeview"): {
         "recommended": "riverside-lake-promenade",
         "mode": "walk or cycle",
         "distanceKm": 2.1,
+        "durationMinutes": 24,
         "reason": "Lakeside promenade separated from motor traffic.",
+        "via": ["riverside path", "lake promenade"],
     },
     ("hillcrest", "lakeview"): {
         "recommended": "hillcrest-park-link-lakeview",
         "mode": "cycle",
         "distanceKm": 4.0,
+        "durationMinutes": 18,
         "reason": "Park link avoids the busy hillcrest junction.",
+        "via": ["shaded hill path", "park link"],
+    },
+    ("riverside", "green-park"): {
+        "recommended": "riverside-path-green-park",
+        "mode": "walk",
+        "distanceKm": 1.8,
+        "durationMinutes": 23,
+        "reason": "Low-traffic riverside path; usually the cleanest-air option.",
+        "via": ["riverside path", "park gate"],
+    },
+    ("market-square", "green-park"): {
+        "recommended": "shaded-lane-green-park",
+        "mode": "cycle",
+        "distanceKm": 2.6,
+        "durationMinutes": 12,
+        "reason": "Uses the shaded lane behind the square to avoid peak traffic.",
+        "via": ["shaded lane", "community hall", "park gate"],
+    },
+    ("riverside", "market-square"): {
+        "recommended": "riverside-library-market-square",
+        "mode": "walk",
+        "distanceKm": 2.1,
+        "durationMinutes": 27,
+        "reason": "Crosses one busy junction; prefer mornings.",
+        "via": ["riverside path", "library crossing"],
     },
 }
 

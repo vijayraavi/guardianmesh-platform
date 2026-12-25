@@ -118,3 +118,60 @@ jobs:
             sleep 2
           done
           docker rm -f saferoute
+
+  foundry-orchestrator:
+    name: Foundry orchestrator multi-agent tests, evals and non-root image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/foundry-orchestrator
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: services/foundry-orchestrator/requirements-dev.txt
+
+      - name: Install dependencies
+        shell: bash
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run multi-agent unit and integration tests (offline)
+        shell: bash
+        run: python -m pytest -q
+
+      - name: Run offline evaluation harness
+        shell: bash
+        run: python evals/run_evals.py
+
+      - name: Build container image (no push)
+        shell: bash
+        run: docker build -t guardianmesh/foundry-orchestrator:ci .
+
+      - name: Check the image runs as a non-root user and exposes /readyz and /api/v1/agents
+        shell: bash
+        run: |
+          set -euo pipefail
+          user=$(docker image inspect -f '{{.Config.User}}' guardianmesh/foundry-orchestrator:ci)
+          echo "Image user: ${user:-<root>}"
+          if [[ -z "$user" || "$user" == "root" || "$user" == "0" || "$user" == 0:* ]]; then
+            echo "::error::Foundry orchestrator image must not run as root"
+            exit 1
+          fi
+          docker run -d --rm --name foundry-orchestrator -p 8001:8000 guardianmesh/foundry-orchestrator:ci
+          for i in $(seq 1 30); do
+            if curl -fsS localhost:8001/readyz; then echo; break; fi
+            if (( i == 30 )); then echo "::error::Foundry orchestrator /readyz did not become ready"; docker logs foundry-orchestrator; exit 1; fi
+            sleep 2
+          done
+          curl -fsS localhost:8001/api/v1/agents
+          echo
+          uid=$(docker exec foundry-orchestrator id -u)
+          echo "Running uid: $uid"
+          docker rm -f foundry-orchestrator
+          [[ "$uid" != "0" ]]
