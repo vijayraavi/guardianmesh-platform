@@ -1,0 +1,56 @@
+# Cursor CLI summary of a failed workflow run (AB#921).
+# Manual only. Reads the failed logs of one run and asks the Cursor CLI (model grok-4.7)
+# for a short summary in the job summary. Read-only: never re-runs, fixes or comments.
+name: Cursor failure summary
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: GitHub Actions run id of the failed run
+        required: true
+        type: string
+      dry_run:
+        description: Collect and redact logs only; do not call the model
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read # read run metadata and failed-job logs
+
+concurrency:
+  group: cursor-failure-summary-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  summarise:
+    name: Summarise failed run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Run offline tests
+        shell: bash
+        run: bash scripts/test-cursor-failure-summary.sh
+
+      - name: Install Cursor CLI
+        if: ${{ !inputs.dry_run }}
+        shell: bash
+        run: |
+          curl https://cursor.com/install -fsS | bash
+          echo "$HOME/.cursor/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Summarise the failed run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          CURSOR_MODEL: grok-4.7
+          DRY_RUN: ${{ inputs.dry_run }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: bash scripts/cursor-failure-summary.sh "$RUN_ID"
