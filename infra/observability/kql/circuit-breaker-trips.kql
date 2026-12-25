@@ -1,0 +1,13 @@
+// name: Circuit breaker trips
+// category: resiliency
+// description: SafeRoute circuit breaker state changes and degraded fallback responses, counted per five-minute window.
+// tables: customEvents, traces
+union customEvents, traces
+| where timestamp > ago(6h)
+| where cloud_RoleName == "saferoute"
+| extend eventName = coalesce(tostring(column_ifexists("name", "")), message)
+| where eventName has "circuit" or eventName has "breaker"
+| extend toState = tostring(customDimensions["circuit.to_state"])
+| extend fallbackSource = tostring(customDimensions["guidance.source"])
+| summarize trips = countif(toState == "open"), recoveries = countif(toState == "closed"), cachedFallbacks = countif(fallbackSource == "cache"), degradedFallbacks = countif(fallbackSource == "degraded") by bin(timestamp, 5m)
+| order by timestamp desc

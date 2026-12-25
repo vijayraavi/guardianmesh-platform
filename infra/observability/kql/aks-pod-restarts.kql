@@ -1,0 +1,10 @@
+// name: AKS pod restarts
+// category: aks
+// description: Container restart counts and last termination reason for GuardianMesh pods from Container Insights.
+// tables: KubePodInventory
+KubePodInventory
+| where TimeGenerated > ago(1h)
+| where Namespace startswith "guardianmesh"
+| summarize restarts = max(PodRestartCount), lastStatus = arg_max(TimeGenerated, ContainerStatusReason, PodStatus) by Namespace, Name, ControllerName
+| where restarts > 0
+| order by restarts desc

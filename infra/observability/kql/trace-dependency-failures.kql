@@ -1,0 +1,9 @@
+// name: Failed dependencies in a trace
+// category: traces
+// description: Dependency calls (HTTP, PostgreSQL, Azure Managed Redis, Microsoft Foundry) that failed, grouped by target.
+// tables: dependencies
+dependencies
+| where timestamp > ago(1h)
+| where success == false
+| summarize failures = count(), p95DurationMs = percentile(duration, 95) by cloud_RoleName, type, target, resultCode
+| order by failures desc
