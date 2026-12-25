@@ -1,0 +1,40 @@
+{
+  "dataset": "guardianmesh-curated-sustainability-sample",
+  "version": "2026-12-25",
+  "note": "Illustrative sample values for development and tests. Not live sensor readings.",
+  "neighborhoods": [
+    {
+      "id": "riverside",
+      "name": "Riverside",
+      "airQualityIndex": 62,
+      "airQualityBand": "Satisfactory",
+      "heatRisk": "moderate",
+      "greenActions": [
+        "Walk or cycle the riverside path before 9 AM while the air is cooler.",
+        "Water balcony plants in the evening to reduce evaporation."
+      ]
+    },
+    {
+      "id": "market-square",
+      "name": "Market Square",
+      "airQualityIndex": 148,
+      "airQualityBand": "Moderate",
+      "heatRisk": "high",
+      "greenActions": [
+        "Avoid the main market road at peak traffic hours; use the shaded lane behind the square.",
+        "Carry water and rest in the shaded community hall between 12 PM and 4 PM."
+      ]
+    },
+    {
+      "id": "green-park",
+      "name": "Green Park",
+      "airQualityIndex": 41,
+      "airQualityBand": "Good",
+      "heatRisk": "low",
+      "greenActions": [
+        "Join the weekend tree-care walk in Green Park.",
+        "Use the refill station near the park gate instead of buying bottled water."
+      ]
+    }
+  ]
+}
