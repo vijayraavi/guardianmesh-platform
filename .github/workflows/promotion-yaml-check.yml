@@ -1,0 +1,43 @@
+# Azure Pipelines promotion YAML offline check (AB#919).
+# Validates azure-pipelines-promote.yml without contacting Azure DevOps or queueing a run.
+name: Promotion YAML check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'azure-pipelines-promote.yml'
+      - 'scripts/check-promotion-yaml.py'
+      - 'scripts/test-promotion-yaml.sh'
+      - '.github/workflows/promotion-yaml-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'azure-pipelines-promote.yml'
+      - 'scripts/check-promotion-yaml.py'
+      - 'scripts/test-promotion-yaml.sh'
+      - '.github/workflows/promotion-yaml-check.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promotion-yaml-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  promotion-yaml:
+    name: Promotion YAML check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Run offline tests for the promotion YAML check
+        shell: bash
+        run: bash scripts/test-promotion-yaml.sh
+
+      - name: Validate the promotion pipeline YAML
+        shell: bash
+        run: python3 scripts/check-promotion-yaml.py azure-pipelines-promote.yml
