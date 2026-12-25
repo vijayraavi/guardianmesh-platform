@@ -1,0 +1,4 @@
+# Optional: only for connecting to a real Microsoft Foundry project (owner approval required).
+# Passwordless authentication through Microsoft Entra ID (DefaultAzureCredential).
+azure-ai-projects>=2.3.0
+azure-identity>=1.19.0
