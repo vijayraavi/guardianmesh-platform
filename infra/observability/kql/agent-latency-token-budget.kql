@@ -1,0 +1,15 @@
+// name: Agent latency and token budget
+// category: agents
+// description: Microsoft Foundry agent call latency and token usage from OpenTelemetry GenAI spans, compared with a per-call token budget.
+// tables: dependencies
+let tokenBudget = 4000;
+dependencies
+| where timestamp > ago(6h)
+| where cloud_RoleName == "foundry-orchestrator"
+| extend agent = tostring(customDimensions["gen_ai.agent.name"])
+| extend model = tostring(customDimensions["gen_ai.request.model"])
+| extend inputTokens = toint(customDimensions["gen_ai.usage.input_tokens"])
+| extend outputTokens = toint(customDimensions["gen_ai.usage.output_tokens"])
+| extend totalTokens = inputTokens + outputTokens
+| summarize calls = count(), p50Ms = percentile(duration, 50), p95Ms = percentile(duration, 95), avgTokens = avg(totalTokens), maxTokens = max(totalTokens), overBudget = countif(totalTokens > tokenBudget) by agent, model
+| order by p95Ms desc

@@ -1,0 +1,10 @@
+// name: Distributed traces across services
+// category: traces
+// description: End-to-end request traces for Sustainability, SafeRoute and the Microsoft Foundry orchestrator, slowest first.
+// tables: requests
+requests
+| where timestamp > ago(1h)
+| where cloud_RoleName in ("sustainability", "saferoute", "foundry-orchestrator")
+| project timestamp, operation_Id, cloud_RoleName, name, duration, success, resultCode
+| order by duration desc
+| take 100
