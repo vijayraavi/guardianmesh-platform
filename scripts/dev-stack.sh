@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# AB#902 - Ephemeral dev deployment stack helper (stack-guardianmesh-dev in rg-guardianmesh-dev).
+# AB#902 - Ephemeral dev/stg deployment stack helper (AB#907 adds stg).
+# ENV=dev (default) targets stack-guardianmesh-dev in rg-guardianmesh-dev.
+# ENV=stg targets stack-guardianmesh-stg in rg-guardianmesh-stg with infra/envs/stg/stg.bicepparam.
 # Default action is the read-only stack what-if. Deploy and teardown change Azure and
 # require CONFIRM_DEPLOY=yes / CONFIRM_TEARDOWN=yes (only after Vijay approves).
 #
@@ -7,17 +9,22 @@
 set -euo pipefail
 
 ACTION="${1:-what-if}"
-RESOURCE_GROUP="${RESOURCE_GROUP:-rg-guardianmesh-dev}"
-STACK_NAME="${STACK_NAME:-stack-guardianmesh-dev}"
+ENV="${ENV:-dev}"
+case "$ENV" in
+  dev|stg) ;;
+  *) echo "ENV must be dev or stg (got '$ENV')." >&2; exit 1 ;;
+esac
+RESOURCE_GROUP="${RESOURCE_GROUP:-rg-guardianmesh-${ENV}}"
+STACK_NAME="${STACK_NAME:-stack-guardianmesh-${ENV}}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TEMPLATE="${ROOT}/infra/envs/dev/main.bicep"
-PARAMS="${ROOT}/infra/envs/dev/dev.bicepparam"
+PARAMS="${ROOT}/infra/envs/${ENV}/${ENV}.bicepparam"
 
 # Ephemeral: deleting the stack deletes every resource it manages.
 AOU="deleteAll"
 DENY="none"
 
-TAGS=(project=GuardianMesh environment=dev managedBy=bicep lifecycle=ephemeral ttlHours=4)
+TAGS=(project=GuardianMesh "environment=${ENV}" managedBy=bicep lifecycle=ephemeral ttlHours=4)
 
 for f in "$TEMPLATE" "$PARAMS"; do
   [[ -f "$f" ]] || { echo "Missing $f" >&2; exit 1; }
