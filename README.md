@@ -21,7 +21,7 @@ See [`docs/architecture/`](docs/architecture/README.md) for architecture diagram
 | Component | Location | Guide |
 | --- | --- | --- |
 | Sustainability service (Python / FastAPI) | [`services/sustainability`](services/sustainability) | [Sustainability service](docs/sustainability-service.md) |
-| SafeRoute service (Go) | [`services/saferoute`](services/saferoute) | [SafeRoute service](docs/saferoute-service.md) |
+| SafeRoute service (Go + circuit breaker) | [`services/saferoute`](services/saferoute) ([README](services/saferoute/README.md)) | [SafeRoute service](docs/saferoute-service.md) |
 | Microsoft Foundry orchestrator (Python) | [`services/foundry-orchestrator`](services/foundry-orchestrator) | [Foundry agent orchestrator](docs/foundry-agent-orchestrator.md) |
 | Citizen Portal (Next.js static export) | [`apps/portal`](apps/portal) | [Citizen portal](docs/citizen-portal.md) |
 

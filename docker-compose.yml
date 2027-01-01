@@ -22,6 +22,11 @@ services:
     environment:
       PORT: "8080"
       SUSTAINABILITY_URL: "http://sustainability:8000"
+      SUSTAINABILITY_TIMEOUT_MS: "800"
+      CB_FAILURE_THRESHOLD: "3"
+      CB_SUCCESS_THRESHOLD: "2"
+      CB_OPEN_TIMEOUT: "15s"
+      CB_CACHE_TTL: "5m"
     depends_on:
       sustainability:
         condition: service_healthy

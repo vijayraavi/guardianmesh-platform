@@ -91,11 +91,11 @@ jobs:
           go-version-file: services/saferoute/go.mod
           cache: false
 
-      - name: Vet and test (offline)
+      - name: Vet and test with race detector (offline)
         shell: bash
         run: |
           go vet ./...
-          go test ./...
+          go test -race ./...
 
       - name: Build container image (no push)
         shell: bash
