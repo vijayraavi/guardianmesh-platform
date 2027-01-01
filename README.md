@@ -7,7 +7,8 @@ Public monorepo for **GuardianMesh**, the Agentic DevOps multi-agent Kubernetes 
 - **Public Frontend:** AI-generated Next.js citizen portal, exported as a static site for Azure Static Web Apps Free (`guardianmesh.azdon.in`, `uat.guardianmesh.azdon.in`).
 - **Sustainability Service (Python / FastAPI):** Grounded neighborhood air-quality, heat, and green-action guidance backed by PostgreSQL (`sustainability` schema) and Azure Managed Redis.
 - **SafeRoute Service (Go):** Safer, cleaner-air routing and community resources via MCP, calling Sustainability through a circuit breaker with Redis fallback and end-to-end OpenTelemetry tracing.
-- **Microsoft Foundry Orchestrator (Python):** Multi-agent orchestration skeleton on Microsoft Foundry with an offline evaluation harness and passwordless Microsoft Entra ID authentication, off by default.
+- **Resource Finder MCP Server (Python / `mcp` SDK):** Read-only Model Context Protocol server (`services/mcp-resource-finder/`) exposing `get_neighborhood_guidance`, `find_cooling_centers`, and `list_safer_routes` over Streamable HTTP (`/mcp`) with strict allow-list validation.
+- **Microsoft Foundry Orchestrator (Python):** Multi-agent Supervisor -> Parallel Specialists -> Synthesizer/Verifier orchestrator wired to Microsoft Foundry / Model Router and the Resource Finder MCP server, with deterministic offline fallback and `docker-compose.yml` local stack.
 - **Daily Ephemeral Infra:** Persistent Core (`rg-guardianmesh-core`) + daily Bicep Deployment Stacks (`deleteAll`) for `dev`/`stg` and weekend validation for `uat`/`prod`, keeping spend well inside a ₹8,000/month GST-inclusive limit.
 - **Dual CI/CD:** GitHub Actions (OIDC) for main CI/CD and the daily loop; Azure Boards (`Ready for agent` + `AB#`) for planning; Azure Pipelines for `uat`/`prod` promotion and DB migrations.
 

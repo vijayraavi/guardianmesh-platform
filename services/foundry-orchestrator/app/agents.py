@@ -36,12 +36,15 @@ from app.state import (
     SpecialistResult,
     ToolCallRecord,
 )
+from app.mcp_client import MCPResourceFinderClient
 from app.tools import SafeRouteToolClient, SustainabilityToolClient
 
 SUSTAINABILITY_WORDS = {
     "air", "aqi", "quality", "heat", "hot", "green", "sustainability",
     "pollution", "plant", "plants", "clean", "environment", "advisory",
+    "cooling", "center", "centers", "shelter", "shade",
 }
+COOLING_CENTER_WORDS = {"cooling", "center", "centers", "shelter", "cool"}
 SAFEROUTE_WORDS = {
     "route", "routes", "way", "path", "walk", "walking", "cycle", "cycling",
     "directions", "travel", "go", "reach", "saferoute", "safer", "safest",
@@ -216,9 +219,11 @@ class SustainabilitySpecialistAgent:
         self,
         tool_client: SustainabilityToolClient,
         foundry_client: FoundryModelClient | None = None,
+        mcp_client: MCPResourceFinderClient | None = None,
     ) -> None:
         self._tools = tool_client
         self._foundry = foundry_client
+        self._mcp = mcp_client
 
     async def run(self, state: HandoffState) -> SpecialistResult:
         start = time.perf_counter()
@@ -249,16 +254,41 @@ class SustainabilitySpecialistAgent:
 
         # For hybrid queries mentioning origin and destination, fetch both concurrently.
         target_ids = places[:2] if state.routing and state.routing.intent == "hybrid" else places[:1]
-        lookups = await asyncio.gather(
-            *(self._tools.get_guidance(nid, state.trace_id) for nid in target_ids)
-        )
-
         records: list[dict[str, Any]] = []
         tool_calls: list[ToolCallRecord] = []
-        for data, tc in lookups:
-            tool_calls.append(tc)
+        cooling_centers: list[dict[str, Any]] = []
+        extra_citations: list[str] = []
+
+        async def _fetch_one(nid: str) -> tuple[dict[str, Any] | None, list[ToolCallRecord]]:
+            calls: list[ToolCallRecord] = []
+            if self._mcp is not None and self._mcp.is_configured:
+                mcp_data, mcp_tc = await self._mcp.get_neighborhood_guidance(nid, state.trace_id)
+                calls.append(mcp_tc)
+                if mcp_data is not None or mcp_tc.status == "not_found":
+                    return mcp_data, calls
+            http_data, http_tc = await self._tools.get_guidance(nid, state.trace_id)
+            calls.append(http_tc)
+            return http_data, calls
+
+        lookups = await asyncio.gather(*(_fetch_one(nid) for nid in target_ids))
+        for data, tcs in lookups:
+            tool_calls.extend(tcs)
             if data is not None:
                 records.append(data)
+
+        if (
+            self._mcp is not None
+            and self._mcp.is_configured
+            and bool(set(_tokens(state.question)) & COOLING_CENTER_WORDS)
+        ):
+            centers, cc_citation, cc_tc = await self._mcp.find_cooling_centers(
+                target_ids[0], state.trace_id, limit=2
+            )
+            tool_calls.append(cc_tc)
+            if centers:
+                cooling_centers = centers
+                if cc_citation:
+                    extra_citations.append(cc_citation)
 
         if not records:
             return SpecialistResult(
@@ -271,7 +301,7 @@ class SustainabilitySpecialistAgent:
                 tool_calls=tool_calls,
             )
 
-        citations = [r["citation"] for r in records]
+        citations = [r["citation"] for r in records] + extra_citations
         primary = records[0]
         facts: dict[str, Any] = {
             "airQualityIndex": primary["airQualityIndex"],
@@ -287,6 +317,8 @@ class SustainabilitySpecialistAgent:
                 }
                 for r in records
             }
+        if cooling_centers:
+            facts["coolingCenters"] = [c["name"] for c in cooling_centers]
 
         deterministic_parts = [
             (
@@ -296,6 +328,9 @@ class SustainabilitySpecialistAgent:
             )
             for r in records
         ]
+        if cooling_centers:
+            names = "; ".join(f"{c['name']} ({c['hours']})" for c in cooling_centers)
+            deterministic_parts.append(f"Nearby cooling centers: {names}.")
         findings = " ".join(deterministic_parts)
 
         if state.mode == "foundry" and self._foundry is not None and state.routing is not None:
@@ -334,9 +369,11 @@ class SafeRouteSpecialistAgent:
         self,
         tool_client: SafeRouteToolClient,
         foundry_client: FoundryModelClient | None = None,
+        mcp_client: MCPResourceFinderClient | None = None,
     ) -> None:
         self._tools = tool_client
         self._foundry = foundry_client
+        self._mcp = mcp_client
 
     async def run(self, state: HandoffState) -> SpecialistResult:
         start = time.perf_counter()
@@ -367,7 +404,27 @@ class SafeRouteSpecialistAgent:
             )
 
         origin, destination = places[0], places[1]
-        route, tc = await self._tools.get_route(origin, destination, state.trace_id)
+        q_tokens = set(_tokens(state.question))
+        mode = "walk" if (q_tokens & {"walk", "walking"}) and not (q_tokens & {"cycle", "cycling"}) else (
+            "cycle" if (q_tokens & {"cycle", "cycling"}) and not (q_tokens & {"walk", "walking"}) else "any"
+        )
+        tool_calls: list[ToolCallRecord] = []
+        route: dict[str, Any] | None = None
+        if self._mcp is not None and self._mcp.is_configured:
+            mcp_route, mcp_tc = await self._mcp.list_safer_routes(
+                origin, destination, state.trace_id, mode=mode
+            )
+            tool_calls.append(mcp_tc)
+            if mcp_route is not None or mcp_tc.status == "not_found":
+                route = mcp_route
+            else:
+                route, http_tc = await self._tools.get_route(origin, destination, state.trace_id)
+                tool_calls.append(http_tc)
+        else:
+            route, http_tc = await self._tools.get_route(origin, destination, state.trace_id)
+            tool_calls.append(http_tc)
+
+        fallback_used = any(tc.fallback_used for tc in tool_calls)
         if route is None:
             return SpecialistResult(
                 agent_name=self.name,
@@ -375,8 +432,8 @@ class SafeRouteSpecialistAgent:
                 grounded=False,
                 confidence=0.0,
                 latency_ms=_elapsed_ms(start),
-                fallback_used=tc.fallback_used,
-                tool_calls=[tc],
+                fallback_used=fallback_used,
+                tool_calls=tool_calls,
             )
 
         orig_name = knowledge.NEIGHBORHOODS.get(origin, {}).get("name", origin)
@@ -412,10 +469,10 @@ class SafeRouteSpecialistAgent:
             citations=citations,
             facts=facts,
             grounded=True,
-            confidence=0.95 if not tc.fallback_used else 0.85,
+            confidence=0.95 if not fallback_used else 0.85,
             latency_ms=_elapsed_ms(start),
-            fallback_used=tc.fallback_used,
-            tool_calls=[tc],
+            fallback_used=fallback_used,
+            tool_calls=tool_calls,
         )
 
 
@@ -501,18 +558,24 @@ class MultiAgentOrchestrator:
         sustainability_client: SustainabilityToolClient | None = None,
         saferoute_client: SafeRouteToolClient | None = None,
         foundry_client: FoundryModelClient | None = None,
+        mcp_client: MCPResourceFinderClient | None = None,
         max_turns: int = 4,
     ) -> None:
         self._foundry = foundry_client if foundry_client is not None else FoundryModelClient()
         self._sustainability_tools = sustainability_client or SustainabilityToolClient()
         self._saferoute_tools = saferoute_client or SafeRouteToolClient()
+        self._mcp = mcp_client if mcp_client is not None else MCPResourceFinderClient()
         self._supervisor = SupervisorAgent(foundry_client=self._foundry)
         self._specialists: dict[str, Any] = {
             "sustainability": SustainabilitySpecialistAgent(
-                self._sustainability_tools, foundry_client=self._foundry
+                self._sustainability_tools,
+                foundry_client=self._foundry,
+                mcp_client=self._mcp,
             ),
             "saferoute": SafeRouteSpecialistAgent(
-                self._saferoute_tools, foundry_client=self._foundry
+                self._saferoute_tools,
+                foundry_client=self._foundry,
+                mcp_client=self._mcp,
             ),
         }
         self._synthesizer = SynthesizerVerifierAgent(foundry_client=self._foundry)
@@ -531,7 +594,9 @@ class MultiAgentOrchestrator:
             "tools": {
                 "sustainability_live_configured": bool(self._sustainability_tools.base_url),
                 "saferoute_live_configured": bool(self._saferoute_tools.base_url),
+                "mcp_server_configured": self._mcp.is_configured,
             },
+            "mcp": self._mcp.describe(),
             "agents": [
                 {
                     "name": "supervisor",

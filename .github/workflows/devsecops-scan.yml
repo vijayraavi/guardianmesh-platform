@@ -93,7 +93,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        service: [sustainability, saferoute, foundry-orchestrator]
+        service: [sustainability, saferoute, foundry-orchestrator, mcp-resource-finder]
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

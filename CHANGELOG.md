@@ -6,6 +6,9 @@ All notable changes to **GuardianMesh Platform** are documented in this file.
 
 Changes merged after v1.0.0 are listed here.
 
+### Added
+- **Read-only Resource Finder MCP server (`AB#961`):** Added `services/mcp-resource-finder/` built on the official `mcp==2.4.1` SDK (`MCPServer`, Streamable HTTP at `/mcp`, `/healthz`, `/readyz`, strict allow-list + injection validation, digest-pinned non-root Dockerfile), wired `MCPResourceFinderClient` into `services/foundry-orchestrator/` with automatic fallback, added root `docker-compose.yml`, and added CI + Trivy/SBOM matrix coverage.
+
 ## [1.0.0] - 2026-12-26
 
 First release of the GuardianMesh platform, built across the 12 build iterations with Grok Build agents and reviewed and merged by Vijay Raavi. Everything in this release is validated offline or with read-only checks; no Azure resources are deployed by the release itself.

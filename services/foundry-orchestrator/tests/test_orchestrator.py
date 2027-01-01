@@ -412,3 +412,138 @@ def test_live_http_tools_propagate_trace_id_and_fallback_on_timeout(monkeypatch)
     assert resp_fb.tool_calls[0].status == "fallback"
     assert resp_fb.tool_calls[0].fallback_used is True
     assert "ReadTimeout" in resp_fb.tool_calls[0].summary
+
+
+# --- Resource Finder MCP Server Integration Tests (AB#961) ---
+
+
+def _build_in_process_mcp_server():
+    """Build a minimal in-process read-only MCPServer mirroring mcp-resource-finder."""
+    from mcp.server.mcpserver import MCPServer
+    from mcp.types import ToolAnnotations
+
+    ro = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True)
+    srv = MCPServer(name="guardianmesh-resource-finder")
+
+    @srv.tool(name="get_neighborhood_guidance", annotations=ro)
+    async def get_neighborhood_guidance(neighborhood: str) -> dict:
+        nid = neighborhood.lower().replace(" ", "-")
+        if nid == "riverside":
+            return {
+                "ok": True,
+                "neighborhood_id": "riverside",
+                "neighborhood_name": "Riverside",
+                "air_quality_index": 62,
+                "air_quality_band": "Satisfactory",
+                "heat_risk": "moderate",
+                "green_actions": ["Walk the riverside path before 9 AM."],
+                "source": {"origin": "sample-dataset", "citation": "mcp-sample#neighborhoods/riverside"},
+            }
+        if nid == "green-park":
+            return {
+                "ok": True,
+                "neighborhood_id": "green-park",
+                "neighborhood_name": "Green Park",
+                "air_quality_index": 41,
+                "air_quality_band": "Good",
+                "heat_risk": "low",
+                "green_actions": ["Use the refill station near the park gate."],
+                "source": {"origin": "sample-dataset", "citation": "mcp-sample#neighborhoods/green-park"},
+            }
+        return {"ok": False, "error_code": "unknown_neighborhood"}
+
+    @srv.tool(name="find_cooling_centers", annotations=ro)
+    async def find_cooling_centers(neighborhood: str, limit: int = 3) -> dict:
+        return {
+            "ok": True,
+            "neighborhood_id": neighborhood,
+            "neighborhood_name": "Riverside",
+            "centers": [
+                {
+                    "id": "cc-riverside-library",
+                    "name": "Riverside Public Library Cooling Lounge",
+                    "hours": "09:00-20:00",
+                }
+            ][:limit],
+            "source": {"origin": "sample-dataset", "citation": "mcp-sample#cooling-centers/riverside"},
+        }
+
+    @srv.tool(name="list_safer_routes", annotations=ro)
+    async def list_safer_routes(
+        from_neighborhood: str, to_neighborhood: str, mode: str = "any"
+    ) -> dict:
+        return {
+            "ok": True,
+            "from_neighborhood": from_neighborhood,
+            "to_neighborhood": to_neighborhood,
+            "routes": [
+                {
+                    "id": "riverside-path-green-park",
+                    "mode": "walk",
+                    "distance_km": 1.8,
+                    "duration_minutes": 23,
+                    "reason": "Low-traffic riverside path; usually the cleanest-air option.",
+                    "via": ["riverside path", "park gate"],
+                }
+            ],
+            "source": {"origin": "sample-dataset", "citation": "mcp-sample#routes/riverside/green-park"},
+        }
+
+    return srv
+
+
+def test_orchestrator_hybrid_query_uses_mcp_tools_and_cooling_centers() -> None:
+    from app.mcp_client import MCPResourceFinderClient
+
+    mcp_client = MCPResourceFinderClient(in_process_server=_build_in_process_mcp_server())
+    orch = MultiAgentOrchestrator(mcp_client=mcp_client)
+
+    resp = asyncio.run(
+        orch.run(
+            "What is the air quality and cooling centers in Riverside, and the safer walk route to Green Park?"
+        )
+    )
+    assert resp.agent == "hybrid"
+    assert resp.parallel_execution is True
+    assert resp.grounded is True
+    assert resp.verification_passed is True
+    tool_names = {tc.tool for tc in resp.tool_calls}
+    assert "mcp.get_neighborhood_guidance" in tool_names
+    assert "mcp.find_cooling_centers" in tool_names
+    assert "mcp.list_safer_routes" in tool_names
+    assert all(tc.status == "ok" and not tc.fallback_used for tc in resp.tool_calls)
+    assert "Riverside Public Library Cooling Lounge" in resp.answer
+    assert "coolingCenters" in resp.facts
+
+
+def test_orchestrator_mcp_unreachable_falls_back_cleanly() -> None:
+    from app.mcp_client import MCPResourceFinderClient
+
+    # Point to an unreachable localhost port with a very short timeout
+    mcp_client = MCPResourceFinderClient(server_url="http://127.0.0.1:1/mcp", timeout_s=0.3)
+    orch = MultiAgentOrchestrator(mcp_client=mcp_client)
+
+    resp = asyncio.run(orch.run("What is the air quality in Riverside?"))
+    assert resp.grounded is True
+    assert resp.facts["airQualityIndex"] == 62
+    assert len(resp.tool_calls) == 2
+    assert resp.tool_calls[0].tool == "mcp.get_neighborhood_guidance"
+    assert resp.tool_calls[0].status == "fallback"
+    assert resp.tool_calls[0].fallback_used is True
+    assert resp.tool_calls[1].tool == "sustainability.get_guidance"
+    assert resp.tool_calls[1].fallback_used is True
+
+
+def test_agents_endpoint_lists_mcp_server_and_tools() -> None:
+    res = client.get("/api/v1/agents")
+    assert res.status_code == 200
+    body = res.json()
+    assert "mcp" in body
+    assert body["mcp"]["server_name"] == "guardianmesh-resource-finder"
+    assert body["mcp"]["read_only"] is True
+    assert body["mcp"]["transport"] == "streamable-http"
+    assert body["mcp"]["tools"] == [
+        "get_neighborhood_guidance",
+        "find_cooling_centers",
+        "list_safer_routes",
+    ]
