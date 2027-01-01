@@ -7,6 +7,7 @@ All notable changes to **GuardianMesh Platform** are documented in this file.
 Changes merged after v1.0.0 are listed here.
 
 ### Added
+- **SafeRoute live circuit breaker & Sustainability client (`AB#962`):** Wired `internal/circuitbreaker` and a new `internal/sustainability` HTTP client (with `X-Trace-Id` & `traceparent` propagation, `SUSTAINABILITY_TIMEOUT_MS`, optional stdlib RESP2 Redis + in-memory tiered cache, structured JSON transition logs, `GET /api/v1/circuit`, and `/readyz` degraded reporting) into `services/saferoute/cmd/saferoute/main.go`, added `scripts/circuit-breaker-drill.sh` and `.ps1`, `services/saferoute/README.md`, and enabled `go test -race ./...` in CI.
 - **Read-only Resource Finder MCP server (`AB#961`):** Added `services/mcp-resource-finder/` built on the official `mcp==2.4.1` SDK (`MCPServer`, Streamable HTTP at `/mcp`, `/healthz`, `/readyz`, strict allow-list + injection validation, digest-pinned non-root Dockerfile), wired `MCPResourceFinderClient` into `services/foundry-orchestrator/` with automatic fallback, added root `docker-compose.yml`, and added CI + Trivy/SBOM matrix coverage.
 
 ## [1.0.0] - 2026-12-26

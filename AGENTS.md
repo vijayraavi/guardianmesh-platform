@@ -3,7 +3,7 @@
 Shared instructions for all AI coding agents, including Grok Build (`grok` TUI, `grok -p` headless runs, and cloud agents) and GitHub Copilot.
 
 ## Mission & Architecture
-- **Monorepo:** Bicep (AVM + Deployment Stacks), AI-generated Next.js frontend (Static Web Apps Free), Sustainability Service (Python/FastAPI), SafeRoute Service (Go), Read-Only Resource Finder MCP Server (Python / `mcp` SDK, Streamable HTTP at `/mcp`), Foundry multi-agent orchestrator, evals, `docker-compose.yml`, and CI/CD workflows.
+- **Monorepo:** Bicep (AVM + Deployment Stacks), AI-generated Next.js frontend (Static Web Apps Free), Sustainability Service (Python/FastAPI), SafeRoute Service (Go, wired with Sustainability circuit breaker + Redis/in-memory cache + `/api/v1/circuit`), Read-Only Resource Finder MCP Server (Python / `mcp` SDK, Streamable HTTP at `/mcp`), Foundry multi-agent orchestrator, evals, `docker-compose.yml`, and CI/CD workflows.
 - **Persistent Core (`rg-guardianmesh-core`):** Azure DNS (`azdon.in`), ACR Basic, Key Vault, Log Analytics/App Insights, Microsoft Foundry (zero idle cost).
 - **Ephemeral Stacks (`rg-guardianmesh-{dev,stg,uat,prod}`):** AKS Free, PostgreSQL Flexible B1ms (separate `sustainability` & `saferoute` schemas), Azure Managed Redis B0. Daily deploy → smoke → evidence → teardown (`deleteAll`) with a 4-hour TTL reaper.
 
