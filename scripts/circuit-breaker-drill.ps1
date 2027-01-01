@@ -25,7 +25,7 @@ $SrProc = $null
 $SrErrLog = Join-Path $TmpDir "saferoute.log"
 $SrBin = Join-Path $TmpDir ($(if ($IsWindows) { "saferoute.exe" } else { "saferoute" }))
 
-function Stop-Sust {
+function Invoke-SustainabilityStop {
     if ($script:SustProc -and -not $script:SustProc.HasExited) {
         Stop-Process -Id $script:SustProc.Id -Force -ErrorAction SilentlyContinue
         $script:SustProc.WaitForExit(3000) | Out-Null
@@ -33,9 +33,10 @@ function Stop-Sust {
     $script:SustProc = $null
 }
 
-function Start-Sust {
+function Invoke-SustainabilityStart {
     $venvPy = Join-Path $RepoRoot "services/sustainability/.venv/Scripts/python.exe"
     if (-not (Test-Path $venvPy)) { $venvPy = Join-Path $RepoRoot "services/sustainability/.venv/bin/python" }
+    if (-not (Test-Path $venvPy)) { $venvPy = Join-Path $RepoRoot "services/foundry-orchestrator/.venv/bin/python" }
     $py = if (Test-Path $venvPy) { $venvPy } else { "python" }
     $script:SustProc = Start-Process -FilePath $py `
         -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "$SustPort", "--log-level", "warning" `
@@ -51,15 +52,15 @@ function Start-Sust {
 }
 
 try {
-    Write-Host "=== GuardianMesh SafeRoute Circuit Breaker Drill (PowerShell) ==="
+    Write-Output "=== GuardianMesh SafeRoute Circuit Breaker Drill (PowerShell) ==="
     Push-Location (Join-Path $RepoRoot "services/saferoute")
     go build -o $SrBin ./cmd/saferoute
     Pop-Location
 
-    Write-Host "Starting Sustainability on :$SustPort..."
-    Start-Sust
+    Write-Output "Starting Sustainability on :$SustPort..."
+    Invoke-SustainabilityStart
 
-    Write-Host "Starting SafeRoute on :$SafeRoutePort (CB_FAILURE_THRESHOLD=3, CB_SUCCESS_THRESHOLD=2, CB_OPEN_TIMEOUT=$OpenTimeout)..."
+    Write-Output "Starting SafeRoute on :$SafeRoutePort (CB_FAILURE_THRESHOLD=3, CB_SUCCESS_THRESHOLD=2, CB_OPEN_TIMEOUT=$OpenTimeout)..."
     $env:PORT = "$SafeRoutePort"
     $env:SUSTAINABILITY_URL = "http://127.0.0.1:$SustPort"
     $env:SUSTAINABILITY_TIMEOUT_MS = "500"
@@ -76,41 +77,41 @@ try {
         } catch { Start-Sleep -Milliseconds 250 }
     }
 
-    Write-Host "`n--- Step 1: Healthy call (Sustainability UP) ---"
+    Write-Output "`n--- Step 1: Healthy call (Sustainability UP) ---"
     $healthy = Invoke-RestMethod -Uri "http://127.0.0.1:$SafeRoutePort/api/v1/routes?from=riverside&to=green-park" -Headers @{ "X-Trace-Id" = "drill-healthy-1" }
     $healthy | ConvertTo-Json -Depth 6
 
-    Write-Host "`n--- Step 2: Stop Sustainability and send 4 requests (expect CLOSED -> OPEN + cache fallback) ---"
-    Stop-Sust
+    Write-Output "`n--- Step 2: Stop Sustainability and send 4 requests (expect CLOSED -> OPEN + cache fallback) ---"
+    Invoke-SustainabilityStop
     1..4 | ForEach-Object {
         $r = Invoke-RestMethod -Uri "http://127.0.0.1:$SafeRoutePort/api/v1/routes?from=riverside&to=green-park" -Headers @{ "X-Trace-Id" = "drill-down-$_" }
-        Write-Host ("  Request #{0}: source={1} degraded={2} circuitState={3} aqi={4}" -f $_, $r.airQuality.source, $r.degraded, $r.airQuality.circuitState, $r.airQuality.index)
+        Write-Output ("  Request #{0}: source={1} degraded={2} circuitState={3} aqi={4}" -f $_, $r.airQuality.source, $r.degraded, $r.airQuality.circuitState, $r.airQuality.index)
     }
 
-    Write-Host "`n--- Step 3: /readyz and /api/v1/circuit while OPEN ---"
+    Write-Output "`n--- Step 3: /readyz and /api/v1/circuit while OPEN ---"
     (Invoke-RestMethod -Uri "http://127.0.0.1:$SafeRoutePort/readyz") | ConvertTo-Json -Depth 5
     (Invoke-RestMethod -Uri "http://127.0.0.1:$SafeRoutePort/api/v1/circuit") | ConvertTo-Json -Depth 5
 
-    Write-Host "`n--- Step 4: Cold-cache route while OPEN (expect source=unavailable) ---"
+    Write-Output "`n--- Step 4: Cold-cache route while OPEN (expect source=unavailable) ---"
     $cold = Invoke-RestMethod -Uri "http://127.0.0.1:$SafeRoutePort/api/v1/routes?from=market-square&to=green-park" -Headers @{ "X-Trace-Id" = "drill-cold-1" }
-    Write-Host ("  Cold-cache: source={0} degraded={1} circuitState={2}" -f $cold.airQuality.source, $cold.degraded, $cold.airQuality.circuitState)
+    Write-Output ("  Cold-cache: source={0} degraded={1} circuitState={2}" -f $cold.airQuality.source, $cold.degraded, $cold.airQuality.circuitState)
 
-    Write-Host "`n--- Step 5: Restart Sustainability, wait for CB_OPEN_TIMEOUT ($OpenTimeout), send 2 probes ---"
-    Start-Sust
+    Write-Output "`n--- Step 5: Restart Sustainability, wait for CB_OPEN_TIMEOUT ($OpenTimeout), send 2 probes ---"
+    Invoke-SustainabilityStart
     Start-Sleep -Milliseconds 3500
     1..2 | ForEach-Object {
         $p = Invoke-RestMethod -Uri "http://127.0.0.1:$SafeRoutePort/api/v1/routes?from=riverside&to=green-park" -Headers @{ "X-Trace-Id" = "drill-recover-$_" }
-        Write-Host ("  Probe #{0}: source={1} degraded={2} circuitState={3}" -f $_, $p.airQuality.source, $p.degraded, $p.airQuality.circuitState)
+        Write-Output ("  Probe #{0}: source={1} degraded={2} circuitState={3}" -f $_, $p.airQuality.source, $p.degraded, $p.airQuality.circuitState)
     }
 
-    Write-Host "`n--- Step 6: Structured JSON circuit-breaker transition logs ---"
+    Write-Output "`n--- Step 6: Structured JSON circuit-breaker transition logs ---"
     if (Test-Path $SrErrLog) {
         Select-String -Path $SrErrLog -Pattern "circuit_breaker_transition" | ForEach-Object { $_.Line }
     }
-    Write-Host "`nDrill complete."
+    Write-Output "`nDrill complete."
 }
 finally {
-    Stop-Sust
+    Invoke-SustainabilityStop
     if ($SrProc -and -not $SrProc.HasExited) {
         Stop-Process -Id $SrProc.Id -Force -ErrorAction SilentlyContinue
     }
