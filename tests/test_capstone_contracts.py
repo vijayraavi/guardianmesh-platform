@@ -254,6 +254,7 @@ DOCKERFILES = [
     "services/sustainability/Dockerfile",
     "services/saferoute/Dockerfile",
     "services/foundry-orchestrator/Dockerfile",
+    "services/mcp-resource-finder/Dockerfile",
 ]
 
 

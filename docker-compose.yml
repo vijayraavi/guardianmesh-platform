@@ -1,0 +1,73 @@
+# Local 4-service GuardianMesh stack (AB#961).
+# Run: docker compose up --build
+# Then query the multi-agent orchestrator at http://localhost:8000/api/v1/ask
+# or inspect the read-only MCP server at http://localhost:8080/mcp.
+services:
+  sustainability:
+    build:
+      context: ./services/sustainability
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  saferoute:
+    build:
+      context: ./services/saferoute
+    ports:
+      - "8081:8080"
+    environment:
+      PORT: "8080"
+      SUSTAINABILITY_URL: "http://sustainability:8000"
+    depends_on:
+      sustainability:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mcp-resource-finder:
+    build:
+      context: ./services/mcp-resource-finder
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      SUSTAINABILITY_URL: "http://sustainability:8000"
+      SAFEROUTE_URL: "http://saferoute:8080"
+      MCP_ALLOWED_HOSTS: "mcp-resource-finder:8080,localhost:8080,127.0.0.1:8080"
+    depends_on:
+      sustainability:
+        condition: service_healthy
+      saferoute:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  foundry-orchestrator:
+    build:
+      context: ./services/foundry-orchestrator
+    ports:
+      - "8000:8000"
+    environment:
+      SUSTAINABILITY_URL: "http://sustainability:8000"
+      SAFEROUTE_URL: "http://saferoute:8080"
+      MCP_SERVER_URL: "http://mcp-resource-finder:8080/mcp"
+    depends_on:
+      sustainability:
+        condition: service_healthy
+      mcp-resource-finder:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

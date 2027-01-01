@@ -131,12 +131,16 @@ fi
 if [[ "$skip_tests" == "1" ]]; then
   warn "unit tests skipped (SKIP_UNIT_TESTS=1)"
 else
-  for svc in sustainability foundry-orchestrator; do
+  for svc in sustainability foundry-orchestrator mcp-resource-finder; do
     if [[ -d "services/$svc/tests" ]]; then
-      if (cd "services/$svc" && "$py" -m pytest -q -p no:cacheprovider >/dev/null 2>&1); then
+      svc_py="$py"
+      if [[ -z "${PYTHON:-}" && -x "services/$svc/.venv/bin/python" ]]; then
+        svc_py=".venv/bin/python"
+      fi
+      if (cd "services/$svc" && "$svc_py" -m pytest -q -p no:cacheprovider >/dev/null 2>&1); then
         pass "$svc pytest"
       else
-        fail "$svc pytest failed (or pytest is not installed for $py)"
+        fail "$svc pytest failed (or pytest is not installed for $svc_py)"
       fi
     fi
   done

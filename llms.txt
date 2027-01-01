@@ -15,6 +15,6 @@
 
 ## Stack Summary
 - Frontend: Next.js (TypeScript) on Azure Static Web Apps Free (`guardianmesh.azdon.in`, `uat.guardianmesh.azdon.in`).
-- Services: Sustainability (Python/FastAPI) & SafeRoute (Go or .NET) on AKS Free (`dev.`, `stg.guardianmesh.azdon.in`), linked via circuit breaker with Managed Redis fallback.
+- Services: Sustainability (Python/FastAPI), SafeRoute (Go), Read-Only Resource Finder MCP Server (Python / `mcp==2.4.1`, Streamable HTTP `/mcp`), and Microsoft Foundry Multi-Agent Orchestrator (`docker-compose.yml` for local 4-service stack).
 - Data & AI: PostgreSQL Flexible B1ms (separate schemas), Azure Managed Redis B0, Microsoft Foundry (model router, guardrails, evals, tracing).
 - Delivery: GitHub Actions (OIDC) for main CI/CD & daily ephemeral loop; Azure Boards (`Ready for agent` + `AB#`); Azure Pipelines for `uat`/`prod` promotion & DB migrations.
